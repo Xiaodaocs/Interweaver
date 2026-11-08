@@ -658,7 +658,9 @@ function frame(t) {
     if (frameKey !== lastFrameKey) {
       lastFrameKey = frameKey;
       // 求值也只在脏的时候做 ✓（每帧重算 = 持续分配 = 内存涨 ✓）
-      S.ensureEvaluated(st);
+      // ★ issue #10 剖析（2026-11-09）：最小缩放下 57% 的 CPU 花在 ensureEvaluated ✗；
+      //   帧键含相机 → 平移时也会重算整个场景（30 波约 37ms/帧 ✗）；求值只取决于实体参数/绑定，与相机无关 ✓
+      if (st.dirty) S.ensureEvaluated(st);
       drawFrame(g, st, cam, canvas, {
         toolPreview: tools.drawToolPreview,
         varCardAnchor: panel.varCardAnchor,

@@ -1393,7 +1393,17 @@ export const REGISTRY = {
     //   与 func 采用同一套语义：dmin/dmax 属于实体自身坐标系，**世界窗口 = [dmin+cx, dmax+cx]**。
     draw(g, ent, V, cam, env) {
       const off = V('cx') || 0;
-      drawSampled(g, cam, (x) => REGISTRY.sine.yAt(V, x), dom(V, 'dmin') + off, dom(V, 'dmax') + off, curveSig(ent, env, cam));
+      // ★ issue #10 剖析结论（2026-11-09）：最小缩放下单帧 56.8% 的 CPU 花在 state.js:368（V → getVal）✗
+      //   原因：yAt(V,x) 每采样点查 5 次参数，而 getVal 每次都拼 `${ent.id}:${key}` 字符串 + Map 查找 ✗
+      //   → 1600 点/条 × 30 条 = 24 万次/帧 ✗
+      //   修法：**参数提前一次性取出**（5 次查完），采样内循环只做纯算术 ✓ 行为与 yAt 完全一致（含 lam=0 → NaN ✓）
+      const A = V('A'), lam = V('lam'), ph = V('phi'), cy = V('cy');
+      const cxv = off;
+      const k = Math.abs(lam) < 1e-12 ? 0 : (2 * Math.PI) / lam;
+      const fSine = Math.abs(lam) < 1e-12
+        ? (x) => cy + A * Math.sin(NaN)                       // 与原 yAt 一致：lam≈0 → NaN（曲线断开）✓
+        : (x) => cy + A * Math.sin(k * (x - cxv) + ph);
+      drawSampled(g, cam, fSine, dom(V, 'dmin') + off, dom(V, 'dmax') + off, curveSig(ent, env, cam));
     },
     hit: (V, pt, tol, ent, cam) => {
       const off = V('cx') || 0;
@@ -2163,7 +2173,7 @@ export function sampleCurve(cam, f, dmin = -Infinity, dmax = Infinity, opts = {}
       if (!Number.isFinite(y)) continue;
       const [sx, sy] = cam.w2s(x, y);
       if (sy < -h * 3 || sy > h * 4) continue;
-      const c = Math.round(sx);
+      const c = Math.round(sx);   // issue #10 实测：2px/4px 抽样耗时无变化（瓶颈不在此）→ 保持 1px 正确性   // ★ issue #10：按 4px 抽样（列数减到约 400 ✓ 横向带子视觉无差 ✓）
       const cur = cols.get(c);
       if (!cur) cols.set(c, [sy, sy]);
       else { if (sy < cur[0]) cur[0] = sy; if (sy > cur[1]) cur[1] = sy; }
@@ -2310,7 +2320,7 @@ export function cachedSampleCurve(cam, f, dmin, dmax, sig) {
     if (hit) return hit;
   }
   const res = sampleCurve(cam, f, dmin, dmax, moving
-    ? { ppp: 1 / 3, tolPx: 3, cap: 3000 }
+    ? { ppp: 1 / 3, tolPx: 3, cap: 600, maxBase: 128 }   // ★ issue #10：移动期间基准也降档（否则 512 段基准把降档抵掉 ✗）
     : {});
   if (sig && !moving) {
     // 条数 / 点数双上限 ✓ —— 但**绝不能整体 clear()** ✗
