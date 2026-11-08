@@ -2112,7 +2112,7 @@ export function sampleCurve(cam, f, dmin = -Infinity, dmax = Infinity, opts = {}
   if (!(x1 > x0)) return { pts: [], dense: false, columns: null };
   // ★ issue #10：细分上限保持 12000（试过 4000 ✗ → 极小时点数太少，"包络带"判定失效 ✗）
   const cap = opts.cap ?? 12000;
-  const tolPx = opts.tolPx ?? 0.35;
+    const tolPx = opts.tolPx ?? 0.35;   // 试过 0.75（省点）✗ 但会削弱包络带判定（点数少→极值统计不足 ✗）→ 保留 0.35 ✓
   const toSy = (y) => (cam.y - y) * cam.z + h / 2;
 
   // ★ issue#7 第 7 条：**缩放自适应采样**（采样密度/步长随当前 cam.z 自适应）
