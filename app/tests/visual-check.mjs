@@ -144,12 +144,20 @@ function pick(samples, off) {
   await setup(true);
   const [sx, sy] = await page.evaluate(() => window.__IW.cam.w2s(4, 0));
   // 等标记真的被画出来：中心像素必须是【彩色】（点压在 x 轴上，只比"偏离纸色"会误判为已出现）
+    // ★ 主程序改为「脏了才画」（静置 0 重绘）后，测试必须**主动要求重绘一次**再截图，
+  //   否则 pollSample 对「无标记」那次判定太宽松，会立刻读到上一帧 → 差分为 0 ✗（issue: ±6px 底垫）
+  const forcePaint = async () => {
+    await page.evaluate(() => { try { window.__IW.renderOnce(); } catch {} });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  };
+await forcePaint();
   const withMarker = await pollSample(
     () => sampleRow(sx, sy, 16),
     (row) => spread(pick(row, 0)) > 60,
   );
   await setup(false);
   // 等标记确实被擦掉（中心不再是饱和色）
+  await forcePaint();
   const without = await pollSample(
     () => sampleRow(sx, sy, 16),
     (row) => spread(pick(row, 0)) < 30,

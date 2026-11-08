@@ -302,7 +302,10 @@ const UNCOVERED = ['setNavDot', 'justChanged', 'slRow', 'slName', 'slDel', 'slBo
   'done', 'switch', 'pbound', 'punbind', 'pname', 'pval', 'pv', 'probeCard', 'propHead', 'propRel', 'propRow',
   'ctxArrow', 'ctxGroup', 'ctxSub', 'ctxSubBtn', 'winMin', 'alias', 'aliasTag', 'lit', 'pending', 'danger',
   'actBtn', 'smRel2', 'pan', 'panning',
-  'adHint', 'adHintText', 'out', 'pend', 'lowzoom', 'dragging'];   // pend = 右侧面板的待补前置行（条件性）   // 未点亮卡与瞬态类
+  'adHint', 'adHintText', 'out', 'pend', 'lowzoom', 'dragging',
+  'adNoShot'   // 成就详情弹窗里的「当时没留下画面」提示：只在『已解锁但没有截图』时出现（真条件性界面 ✓）；
+               // 由 src/achievementDetail.js 的模板字符串写入，普查只扫静态 HTML ⇒ 需据实登记 ✓
+];   // pend = 右侧面板的待补前置行（条件性）   // 未点亮卡与瞬态类
 
 console.log(`\n运行时见到 ${seen.size} 类 | CSS 定义 ${defined.size} 类`);
 console.log('A 失灵类(非白名单) =', missingNotWhitelisted.length, missingNotWhitelisted.join(', ') || '（无）');

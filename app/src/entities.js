@@ -2100,6 +2100,7 @@ export function sampleCurve(cam, f, dmin = -Infinity, dmax = Infinity, opts = {}
   const x0 = Math.max(cam.s2w(0, 0).x, dmin);
   const x1 = Math.min(cam.s2w(w, 0).x, dmax);
   if (!(x1 > x0)) return { pts: [], dense: false, columns: null };
+  // ★ issue #10：细分上限保持 12000（试过 4000 ✗ → 极小时点数太少，"包络带"判定失效 ✗）
   const cap = opts.cap ?? 12000;
   const tolPx = opts.tolPx ?? 0.35;
   const toSy = (y) => (cam.y - y) * cam.z + h / 2;
@@ -2119,16 +2120,20 @@ export function sampleCurve(cam, f, dmin = -Infinity, dmax = Infinity, opts = {}
   // ★ 2026-10-23：曾经改成 1（每像素 1 点）想省内存 ✓ 但：
   //   · 只省了约 48MB ✗；· 测试明确锁定"每像素 2 点"（cam.z=20 时屏幕步长应≈0.5px ✓）
   //   → **回退为 2** ✓（保留项目原设计 ✓）；真正的内存修复是"脏了才画" + 回退 Path2D ✓
+  // ★ issue #10 渲染优化（2026-11-08）：
+  //   ① 基础栅格不再按屏幕宽度铺点（原 w×2 = 3201 点，与弯曲程度无关，白画约 10 倍）
+  //      → 改成粗基准（最多约 512 段）+ 下面保留的按弯曲自适应细分补细节
+  //   ② 栅格锚定世界原点（原 x = x0 + i*step，相位跟着视口走：平移时同一波峰采样位置每次都不同，折线抖动 = 用户报的形变）
+  //      现在 x = k*step（k 整数）→ 平移只改变哪些点可见，形状完全不变
   const ppp = opts.ppp ?? (opts.baseCount ? 0 : 2);
-  const n0 = ppp > 0
-    ? Math.max(32, Math.min(opts.maxBase ?? 4096, Math.ceil(w * ppp)))
-    : Math.max(32, Math.min(opts.baseCount ?? 1600, Math.ceil(w * 1.5)));
+  const span = x1 - x0;
+  const step0 = ppp > 0
+    ? Math.max(1 / (ppp * cam.z), span / Math.max(32, opts.maxBase ?? 512))
+    : span / Math.max(32, Math.min(opts.baseCount ?? 1600, 512));
+  const k0 = Math.ceil(x0 / step0 - 1e-9), k1 = Math.floor(x1 / step0 + 1e-9);
   let pts = [];
-  for (let i = 0; i <= n0; i++) {
-    const x = x0 + ((x1 - x0) * i) / n0;
-    pts.push([x, f(x)]);
-  }
-  // 自适应细分
+  for (let k = k0; k <= k1; k++) { const x = k * step0; pts.push([x, f(x)]); }
+  if (pts.length < 2) pts = [[x0, f(x0)], [x1, f(x1)]];
   for (let round = 0; round < 7 && pts.length < cap; round++) {
     const next = [pts[0]];
     let added = false;

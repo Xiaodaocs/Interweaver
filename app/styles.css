@@ -1426,10 +1426,12 @@ body.iwLogin .card { position: relative; z-index: 1; max-width: 980px; margin: 0
 /* ---- 左栏：品牌 / 标题 / 清单 / 几何角色 ---- */
 body.iwLogin .intro { display: flex; flex-direction: column; padding-right: 44px; }
 body.iwLogin .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+/* 品牌标记（brand/logo.svg）：与品牌规范一致——等比缩放、圆角容器内的白色标记 ✓ */
+body.iwLogin .brandMark { display: block; width: 34px; height: 34px; border-radius: 9px; }
 body.iwLogin .mark { width: 42px; height: 42px; flex: none; border-radius: 13px; display: grid; place-items: center;
   background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 58%, #FFFFFF), var(--accent));
   box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 22%, transparent), inset 0 .5px 0 #FFFFFF59; }
-body.iwLogin .dot { width: 9px; height: 9px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 0 4px #FFFFFF2E; }
+
 body.iwLogin .brandText { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 body.iwLogin .brand b { font-size: 19px; font-weight: 600; line-height: 1.15; letter-spacing: .06em; }
 body.iwLogin .tagline { font-style: normal; font-size: 10px; line-height: 1; letter-spacing: .2em; text-transform: uppercase; color: var(--ink3); }
