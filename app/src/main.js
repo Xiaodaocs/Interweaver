@@ -634,6 +634,11 @@ window.__IW.getFps = () => fpsEma;
 window.__IW.perfMode = PERF;
 
 let lastFrameKey = '';   // ★ 脏了才画用的帧键（2026-10-23）
+let pointerHeld = false; // ★ 2026-11-09：指针按住期间强制每帧重绘（拖动/框选不发 emit）
+canvas.addEventListener('pointerdown', () => { pointerHeld = true; }, true);
+window.addEventListener('pointerup', () => { pointerHeld = false; }, true);
+window.addEventListener('pointercancel', () => { pointerHeld = false; }, true);
+window.addEventListener('blur', () => { pointerHeld = false; }, true);
 let toolFrameTick = 0;   // ★ 非 select 工具（画笔/放波…）时每帧重画 ✓（拖动预览不 emit ✗）
 function frame(t) {
   const dt = t - lastT; lastT = t;
@@ -652,9 +657,15 @@ function frame(t) {
     const animActive = !!(st.variables && [...st.variables.values()].some((v) => v && v.anim));
     const probeActive = !!(st.probes && st.probes.size > 0);
     const camKey = cam.x + ',' + cam.y + ',' + cam.z + ',' + canvas.width + ',' + canvas.height;
-    const hoverKey = st.hover ? (st.hover.entId + ':' + st.hover.part) : '-';
+    // ★ 2026-11-09 修复（用户反馈：拖动实体原地不动、松手才瞬移；框选范围不再变大）：
+    //   拖动/框选走的是 pointermove 直接改 params / st.boxSelect，不发 emit
+    //   → 帧键不变 → 「脏了才画」跳过重绘 → 画面冻结、松手才补一帧
+    //   修法：① st.hover 其实是 id 字符串（原来当对象写 st.hover.entId，恒为 undefined）
+    //        ② 帧键加入 st.boxSelect 与指针按住状态：按住期间每帧重绘（覆盖拖拽/框选/平移）
+const hoverKey = st.hover ? String(st.hover) : '-';   // st.hover 是 id 字符串 ✓
+    const boxKey = st.boxSelect ? [st.boxSelect.x0, st.boxSelect.y0, st.boxSelect.x1, st.boxSelect.y1].join(',') : '-';
     const flagsKey = [st.showParams, st.showGrid, st.showTicks, st.showControlPoints, st.labelsOn].join(',');
-    const frameKey = String(st.dirty) + '|' + camKey + '|' + hoverKey + '|' + st.selection.size + '|' + st.tool + '|' + flagsKey + '|' + (st.tool !== 'select' ? 'T' + (toolFrameTick++) : '') + '|' + (animActive ? 1 : 0) + (probeActive ? 1 : 0);
+    const frameKey = String(st.version || 0) + '|' + camKey + '|' + hoverKey + '|' + st.selection.size + '|' + st.tool + '|' + flagsKey + '|' + boxKey + '|' + (pointerHeld ? 'P' + (toolFrameTick++) : '') + '|' + (st.tool !== 'select' ? 'T' + (toolFrameTick++) : '') + '|' + (animActive ? 1 : 0) + (probeActive ? 1 : 0);
     if (frameKey !== lastFrameKey) {
       lastFrameKey = frameKey;
       // 求值也只在脏的时候做 ✓（每帧重算 = 持续分配 = 内存涨 ✓）

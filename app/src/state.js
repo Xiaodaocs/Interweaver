@@ -22,6 +22,7 @@ export function createState() {
     selection: new Set(),
     values: new Map(), scope: null, base: null,
     dirty: true,
+    version: 0,   // 状态版本号（单调递增 ✓ 帧键用）
     listeners: new Set(),
     undoStack: [], redoStack: [],
     tool: 'select', hover: null, ghost: null, snap: null,
@@ -33,6 +34,10 @@ export function createState() {
 export function on(st, fn) { st.listeners.add(fn); }
 export function emit(st, kind = 'change') {
   st.dirty = true;
+  // ★ 2026-11-10 修复（用户："拖滑杆改变量后只渲染一帧"）：
+  //   帧键原来用 st.dirty（true/false）✗ —— 连续两次改都是 "true" → 判定"没变" → 不重绘 ✗
+  //   改为**单调递增版本号** ✓：每次 emit 自增 → 帧键永远不同 → 改一次画一次 ✓
+  st.version = (st.version || 0) + 1;
   for (const fn of st.listeners) fn(kind);
 }
 // 相机变动通知：曲线采样会在移动期间降档、停下来再全精度重采
