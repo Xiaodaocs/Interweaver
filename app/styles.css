@@ -132,6 +132,8 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
 .addBtn:hover { filter: brightness(1.05); }
 
 /* 属性面板 */
+/* ★ 属性名后面的"引用名"（表达式里可用的名字，如 j2.y）—— 弱化显示 ✓ 不抢主标签 ✓ */
+.propRow .pname .pref { font-family: var(--font-num); font-style: normal; font-size: .86em; color: var(--ink-3, #8a8a96); margin-left: 3px; letter-spacing: 0; opacity: .9; }
 .propHead { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
 .propHead b { font-size: 15px; }
 .propHead span { font-size: 11px; color: var(--ink-2); font-family: var(--font-num); }

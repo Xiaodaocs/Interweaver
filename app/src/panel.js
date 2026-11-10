@@ -296,11 +296,14 @@ export function createPanel(st, hooks = {}) {
         const bound = ent.bound[p.k] ? st.bindings.get(ent.bound[p.k]) : null;
         const val = S.getVal(st, ent, p.k);
         const isAngle = ent.type === 'edgepoint' && st.entities.get(ent.host)?.type === 'circle';
+        // ★ 2026-11-10（用户要求）：属性名后面显示**引用名**（表达式里可直接用的名字，如 j2.y / ep1.x）
+        //   实体的引用名就是 ent.label（见上方改名框 title："表达式里用它来引用这个图形"）✓
+        const pref = `<em class="pref">（${escapeAttr(ent.label)}.${escapeAttr(p.k)}）</em>`;
         const shown = isAngle && p.k === 't' ? `${fmt(val / Math.PI * 180, 1)}°` : fmt(val);
         if (bound) {
           // 已关联（含别名）：显示来源 + 实时值 + 解除按钮
           return `<div class="propRow" data-param="${p.k}">
-            <span class="pname">${p.name}${p.alias ? '<span class="aliasTag">可写</span>' : ''}</span>
+            <span class="pname">${p.name}${pref}${p.alias ? '<span class="aliasTag">可写</span>' : ''}</span>
             <span class="pbound" title="绑定表达式">← ${bound.src}</span>
             <span style="font-family:var(--font-num);font-size:12px" data-liveval="${ent.id}:${p.k}">${shown}</span>
             <button class="punbind" data-unbind="${bound.id}" title="解除关联">✕</button>
@@ -309,19 +312,19 @@ export function createPanel(st, hooks = {}) {
         if (p.alias) {
           // 别名未关联：不可直接编辑（它是派生的），提示可以关联
           return `<div class="propRow" data-param="${p.k}">
-            <span class="pname">${p.name}<span class="aliasTag">可写</span></span>
+            <span class="pname">${p.name}${pref}<span class="aliasTag">可写</span></span>
             <span class="pbound" style="opacity:.55">未关联 · 右键可关联</span>
             <span style="font-family:var(--font-num);font-size:12px" data-livederived="${ent.id}:${p.k}">${shown}</span>
           </div>`;
         }
         return `<div class="propRow" data-param="${p.k}">
-          <span class="pname">${p.name}</span>
+          <span class="pname">${p.name}${pref}</span>
           <input class="pval" value="${fmt(val)}" data-pedit="${p.k}">
         </div>`;
       }).join('')}
       ${(def.derived || []).filter((d) => !params.some((p) => p.k === d.k)).map((d) => `
         <div class="propRow derived">
-          <span class="pname">${d.name}</span>
+          <span class="pname">${d.name}<em class="pref">（${escapeAttr(ent.label)}.${escapeAttr(d.k)}）</em></span>
           <span class="pval" data-livederived="${ent.id}:${d.k}">${fmt(S.getDerived(st, ent, d.k))}</span>
         </div>`).join('')}
       ${ent.pts ? `<div class="propRow derived"><span class="pname">采样点</span><span class="pval">${ent.pts.length}</span></div>` : ''}
