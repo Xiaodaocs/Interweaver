@@ -144,10 +144,10 @@ def mk_pad_swell(bus, t, vol=0.14, dur=2.2, freqs=(440, 554.37, 659.25)):
 STAR_T = [68.4, 69.9, 71.4, 72.9, 74.4, 75.9, 77.4]
 STAR_F = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.7]
 
-def build_sfx(remap=None, timbre="bright"):
-    """remap: film_t -> out_t 的分段线性映射（A 套画面重定时用）；None = 恒等"""
+def build_sfx(remap=None, timbre="bright", ns=NS):
+    """remap: film_t -> out_t 的分段线性映射（A 套画面重定时用）；None = 恒等；ns=输出总样本数"""
     R = remap or (lambda t: t)
-    bus = SfxBus()
+    bus = SfxBus(ns)
     for tt in (0.25, 4.05, 6.05, 10.05): mk_tick(bus, R(tt), 0.10)
     mk_chime(bus, R(11.0), 1046.5, 0.15, dur=1.4, timbre=timbre)
     mk_chime(bus, R(14.0), 783.99, 0.11, dur=1.0, timbre=timbre)
