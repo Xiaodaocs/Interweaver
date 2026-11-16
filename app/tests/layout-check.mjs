@@ -36,6 +36,22 @@ const overlaps = (a, b) => a && b && a.x < b.x + b.w && b.x < a.x + a.w && a.y <
 // 元素底边到视口底部的距离
 const innerBottomGap = (r) => 900 - (r.y + r.h);
 
+// ---------- 工具形态：默认轮盘（工具栏隐藏）→ 本文件测工具栏几何，切回工具栏形态 ----------
+{
+  const dockDefault = await rect('#dockBar');
+  const wheelDefault = await page.evaluate(() => ({
+    cls: document.body.classList.contains('iw-tool-wheel'),
+    mode: window.__IW.wheel.debug().mode,
+  }));
+  ok(wheelDefault.cls, '默认处于工具轮盘形态（body.iw-tool-wheel）');
+  ok(dockDefault.display === 'none', `默认轮盘形态下底部工具栏隐藏（#dockBar display=${dockDefault.display}）`);
+  ok(wheelDefault.mode === 'wheel', `工具形式默认为 wheel（实测 ${wheelDefault.mode}）`);
+  await page.evaluate(() => window.__IW.setToolMode('bar'));
+  await new Promise((r) => setTimeout(r, 80));
+  const dockBar = await rect('#dockBar');
+  ok(dockBar.visible, '切回工具栏形态后 #dockBar 可见（后续几何断言不再对隐藏元素空转）');
+}
+
 // ---------- 初始状态 ----------
 {
   const cl = await rect('#checklist');

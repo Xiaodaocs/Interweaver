@@ -44,7 +44,8 @@ const boxOf = () => page.evaluate(() => {
 const toolOf = () => page.evaluate(() => window.__IW.st.tool);
 const selSize = () => page.evaluate(() => window.__IW.st.selection.size);
 const clickTool = async (t) => {
-  await page.evaluate((tt) => { const btn = document.querySelector('#toolbar button[data-tool="' + tt + '"]'); if (btn) btn.click(); }, t);
+  // ★ issue #11：底部工具栏默认隐藏（工具轮盘形态）→ 用公开接口切工具，不依赖按钮可见
+  await page.evaluate((tt) => window.__IW.setTool(tt), t);
   await wait(150);
   return toolOf();
 };
@@ -80,8 +81,8 @@ ok(t1 === 'circle', `Esc 中止手势后工具栏应当仍可切换（实测 too
 await openCanvas();
 await page.evaluate(() => { const IW = window.__IW; IW.S.addEntity(IW.st, 'point', { x: 0, y: 0 }); IW.renderOnce(); });
 await wait(200);
-await page.evaluate(() => { const IW = window.__IW; IW.S.setTool ? IW.S.setTool('select') : (IW.st.tool = 'select'); });
-await page.evaluate(() => { const btn = document.querySelector('#toolbar button[data-tool="select"]'); if (btn) btn.click(); });
+// ★ issue #11：底部工具栏默认隐藏（工具轮盘形态）→ 用公开接口切工具，不依赖按钮可见
+await page.evaluate(() => window.__IW.setTool('select'));
 await wait(200);
 await page.mouse.move(600, 350);
 await page.mouse.down();
@@ -98,7 +99,7 @@ ok(box4 === null, '正常框选松手后 st.boxSelect 也必须清空（原来�
 await openCanvas();
 await page.evaluate(() => { const IW = window.__IW; IW.S.addEntity(IW.st, 'point', { x: 0, y: 0 }); IW.renderOnce(); });
 await wait(200);
-await page.evaluate(() => { const btn = document.querySelector('#toolbar button[data-tool="select"]'); if (btn) btn.click(); });
+await page.evaluate(() => window.__IW.setTool('select'));
 await wait(150);
 // 先来一次"拖到一半按 Esc 取消"
 await page.mouse.move(300, 300); await page.mouse.down(); await page.mouse.move(460, 430, { steps: 6 });

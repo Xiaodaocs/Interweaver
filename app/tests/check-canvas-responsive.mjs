@@ -92,7 +92,8 @@ try {
   ok(switched.transform[0] === 2 && switched.transform[1] === 2, 'DPR 改变后强制单帧绘制仍使用新缩放');
 
   // 真实指针走 tools.js：拖圆周上的半径手柄（单击圆心会走双击绑定语义）。
-  await page.click('[data-tool="select"]');
+  // ★ issue #11：底部工具栏默认隐藏（工具轮盘形态）→ 用公开接口切工具，不依赖按钮可见
+  await page.evaluate(() => window.__IW.setTool('select'));
   await page.waitForFunction(() => window.__IW.st.tool === 'select');
   await page.mouse.move(620, 380);
   await page.mouse.down();

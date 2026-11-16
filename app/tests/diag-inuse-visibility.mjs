@@ -15,8 +15,9 @@ await page.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
 await page.goto('http://localhost:5188/index.html', { waitUntil: 'networkidle0' });
 await page.waitForFunction(() => !!window.__IW);
 
-// 画一个圆（真实操作：点工具 + 在画布上拖）
-await page.click('#toolbar button[data-tool="circle"]').catch(() => {});
+// 画一个圆（真实操作：切工具 + 在画布上拖）
+// ★ issue #11：底部工具栏默认隐藏（工具轮盘形态）→ 用公开接口切工具，不依赖按钮可见
+await page.evaluate(() => window.__IW.setTool('circle'));
 const p1 = await page.evaluate(() => { const s = window.__IW.cam.w2s(-3, 0); return [s[0], s[1]]; });
 const p2 = await page.evaluate(() => { const s = window.__IW.cam.w2s(0, 3); return [s[0], s[1]]; });
 await page.mouse.move(p1[0], p1[1]);

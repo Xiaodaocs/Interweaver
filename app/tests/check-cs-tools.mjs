@@ -17,6 +17,10 @@ await page.goto("http://localhost:5188/index.html", { waitUntil: "networkidle0" 
 await page.waitForFunction(() => !!window.__IW);
 const bad = [];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// ★ issue #11：底部工具栏默认隐藏（工具轮盘形态）；本用例走「点坐标系按钮 → 弹三选项菜单」
+//   这条真实按钮路径（点按钮会顺带打开菜单），所以先切回工具栏形态。
+await page.evaluate(() => window.__IW.setToolMode('bar'));
+await wait(80);
 
 // ---------- 1) 点坐标系工具 → 弹出三选项菜单 ----------
 await page.click('#toolbar button[data-tool="coordsys"]');

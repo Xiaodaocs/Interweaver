@@ -73,6 +73,12 @@ const checkNoErrors = (label) => {
 await page.goto(BASE + '/index.html', { waitUntil: 'networkidle0' });   // 显式 /index.html：裸根已被用户要求改成 302 → /login.html
 await page.waitForSelector('#cv');
 await page.waitForFunction(() => !!window.__IW);
+// ★ issue #11：底部工具栏默认隐藏（工具轮盘形态）。本套 e2e 还要走「点 ƒx / 预设库按钮
+//   顺带打开选项卡 / 抽屉」这类真实按钮入口，故全程切回工具栏形态；
+//   纯粹的工具切换一律走 window.__IW.setTool（不依赖按钮是否可见）。
+await page.evaluate(() => window.__IW.setToolMode('bar'));
+await new Promise((r) => setTimeout(r, 80));
+const setTool = (t) => page.evaluate((name) => window.__IW.setTool(name), t);
 ok(true, '页面加载完成且调试钩子就绪');
 
 // ---------- P1：画布 / 平移 / 缩放 ----------
@@ -100,7 +106,7 @@ ok(true, '页面加载完成且调试钩子就绪');
 // ---------- P2：绘制点/线段/圆 + 撤销/重做 ----------
 {
   await page.evaluate(() => { window.__IW.cam.x = 0; window.__IW.cam.y = 0; window.__IW.cam.z = 40; });
-  const clickTool = (t) => page.click(`#toolbar button[data-tool="${t}"]`);
+  const clickTool = (t) => setTool(t);
   const w2s = (x, y) => page.evaluate(([wx, wy]) => {
     const [sx, sy] = window.__IW.cam.w2s(wx, wy); return { x: sx, y: sy };
   }, [x, y]);
@@ -169,7 +175,7 @@ ok(true, '页面加载完成且调试钩子就绪');
   });
   const from = await page.evaluate(() => { const [x, y] = window.__IW.cam.w2s(2, 3); return { x, y }; });
   const to = await page.evaluate(() => { const [x, y] = window.__IW.cam.w2s(3.5, 3); return { x, y }; });
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 8 });
@@ -457,13 +463,13 @@ ok(true, '页面加载完成且调试钩子就绪');
     cam.x = 0; cam.y = 0; cam.z = 40;
     S.ensureEvaluated(st);
   });
-  await page.click('#toolbar button[data-tool="segment"]');
+  await setTool('segment');
   const w2s = (x, y) => page.evaluate(([wx, wy]) => {
     const [sx, sy] = window.__IW.cam.w2s(wx, wy); return { x: sx, y: sy };
   }, [x, y]);
   const stroke = async (a, b) => {
     // 改动4：每画完一笔会自动回到鼠标模式，所以要重新选线段工具
-    await page.click('#toolbar button[data-tool="segment"]');
+    await setTool('segment');
     await new Promise((r) => setTimeout(r, 80));
     const A = await w2s(a[0], a[1]), B = await w2s(b[0], b[1]);
     await page.mouse.move(A.x, A.y);
@@ -493,7 +499,7 @@ ok(true, '页面加载完成且调试钩子就绪');
   ok(res.area > 10, `面积由派生量算得（${res.area?.toFixed(2)}）`);
   ok(res.hint.includes('三角形'), `出现即时提示："${res.hint}"`);
 
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const v = await w2s(0, 3);
   const v2 = await w2s(0, 5);
   const beforeArea = await page.evaluate(() => {
@@ -522,7 +528,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     S.addEntity(st, 'circle', { cx: 0, cy: 0, r: 3 });
     S.ensureEvaluated(st);
   });
-  await page.click('#toolbar button[data-tool="point"]');
+  await setTool('point');
   const w2s2 = (x, y) => page.evaluate(([wx, wy]) => {
     const [sx, sy] = window.__IW.cam.w2s(wx, wy); return { x: sx, y: sy };
   }, [x, y]);
@@ -576,7 +582,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     `解绑后是「自由曲线」实体（type=${det.type}，挂宿主=${det.host}${det.err ? '，错误：' + det.err : ''}）`);
 
   // ★ 新模型：它本来就是独立的 —— 直接拖走（刚体平移），无需任何「解绑」
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const piece0 = await page.evaluate(() => {
     const { st, S } = window.__IW;
     const piece = [...st.entities.values()].find((e) => e.type === 'freehand' && e.piece);
@@ -603,7 +609,7 @@ ok(true, '页面加载完成且调试钩子就绪');
   for (let i = 0; i < piece0.pts.length; i++) worst = Math.max(worst, Math.hypot(moved.pts[i][0] - piece0.pts[i][0] - dd[0], moved.pts[i][1] - piece0.pts[i][1] - dd[1]));
   ok(worst < 1e-6, `是刚体平移（全点位移一致性最大偏差 ${worst.toFixed(6)}）`);
 
-  await page.click('#toolbar button[data-tool="point"]');
+  await setTool('point');
   const inside = await w2s2(1, 1);
   await page.mouse.click(inside.x, inside.y);
   await new Promise((r) => setTimeout(r, 250));
@@ -621,7 +627,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     S.addEntity(st, 'circle', { cx: 0, cy: 0, r: 3 });
     S.ensureEvaluated(st);
   });
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const p = await page.evaluate(() => { const [x, y] = window.__IW.cam.w2s(1.5, 0); return { x, y }; });
   const q = await page.evaluate(() => { const [x, y] = window.__IW.cam.w2s(1.5, 2); return { x, y }; });
   await page.mouse.move(p.x, p.y);
@@ -654,7 +660,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     st.connOn = false;
   });
   await page.evaluate(() => { window.__IW.st.connOn = false; });
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const a = await page.evaluate(() => { const [x, y] = window.__IW.cam.w2s(-3, 5); return { x, y }; });
   const b = await page.evaluate(() => { const [x, y] = window.__IW.cam.w2s(4, -2); return { x, y }; });
   await page.mouse.move(a.x, a.y);
@@ -689,6 +695,7 @@ ok(true, '页面加载完成且调试钩子就绪');
   await new Promise((r) => setTimeout(r, 200));
   const opened = await page.evaluate(() => !document.getElementById('presetDock').hidden);
   ok(opened, '点「预设」能打开抽屉');
+  // 本条断言的就是"点别的**工具按钮** → 抽屉收回"（依赖按钮点击的关抽屉副作用）→ 保留真实点击
   await page.click('#toolbar button[data-tool="select"]');
   // ⑧ 滑出动画 260ms 后才置 hidden → 必须等动画结束再断言
   await new Promise((r) => setTimeout(r, 450));
@@ -713,7 +720,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     S.addEntity(st, 'polygon', { v1x: -3, v1y: -2, v2x: 3, v2y: -2, v3x: 0, v3y: 3 }, { count: 3 });
     S.ensureEvaluated(st);
   });
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const centroid = () => page.evaluate(() => {
     const { st } = window.__IW;
     const p = [...st.entities.values()][0];
@@ -769,7 +776,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     S.addEntity(st, 'polygon', { v1x: -3, v1y: -2, v2x: 3, v2y: -2, v3x: 0, v3y: 3 }, { count: 3 });
     S.ensureEvaluated(st);
   });
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   // 右键多边形（点它的边）→ 解绑
   const edge = await page.evaluate(() => { const [x, y] = window.__IW.cam.w2s(0, -2); return { x, y }; });
   await page.mouse.click(edge.x, edge.y, { button: 'right' });
@@ -822,7 +829,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     S.addEdgePoint(st, p.id, 0.5); // 底边中点
     S.ensureEvaluated(st);
   });
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const epPos = () => page.evaluate(() => {
     const { st, S } = window.__IW;
     const ep = [...st.entities.values()].find((e) => e.type === 'edgepoint');
@@ -869,7 +876,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     S.addEntity(st, 'sine', { A: 1.5, lam: 6.28, phi: 0, cx: 0, cy: 0, dmin: -1e4, dmax: 1e4 });
     S.ensureEvaluated(st);
   });
-  await page.click('#toolbar button[data-tool="point"]');
+  await setTool('point');
   const onCurve = async (x) => {
     const y = await page.evaluate((xx) => {
       const { st, REGISTRY } = window.__IW;
@@ -935,7 +942,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     `解绑后是「自由曲线」实体（type=${det.type}，挂宿主=${det.host}${det.err ? '，错误：' + det.err : ''}）`);
 
   // 直接拖它走：刚体平移（无需解绑 —— 它本来就是独立的）
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const pieceInfo = await page.evaluate(() => {
     const { st, cam } = window.__IW;
     const piece = [...st.entities.values()].find((e) => e.piece);
@@ -973,7 +980,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     cam.x = 0; cam.y = 0; cam.z = 40;
     S.ensureEvaluated(st);
   });
-  await page.click('#toolbar button[data-tool="freehand"]');
+  await setTool('freehand');
   const p0 = await page.evaluate(() => { const [x, y] = window.__IW.cam.w2s(-4, 0); return { x, y }; });
   await page.mouse.move(p0.x, p0.y);
   await page.mouse.down();
@@ -1089,7 +1096,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     S.ensureEvaluated(st);
   });
   // 先用圆工具画一个圆
-  await page.click('#toolbar button[data-tool="circle"]');
+  await setTool('circle');
   const a = await page.evaluate(() => { const [x, y] = window.__IW.cam.w2s(-4, 2); return { x, y }; });
   const b = await page.evaluate(() => { const [x, y] = window.__IW.cam.w2s(-2, 2); return { x, y }; });
   await page.mouse.move(a.x, a.y);
@@ -1140,7 +1147,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     S.addBinding(st, w.id, 'lam', 'a * 2');  // 波长也由 a 驱动（同一根线上挂两个世界）
     S.ensureEvaluated(st);
   });
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const before = await page.evaluate(() => {
     const { st, S } = window.__IW;
     const w = [...st.entities.values()].find((e) => e.type === 'sine');
@@ -1184,7 +1191,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     S.addBinding(st, w.id, 'cx', 'a + b');
     S.ensureEvaluated(st);
   });
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const bound0 = await page.evaluate(() => {
     const { st, S } = window.__IW;
     return S.getVal(st, [...st.entities.values()][0], 'cx');
@@ -1290,7 +1297,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     S.ensureEvaluated(st);
     S.emit(st, 'selection');
   });
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const onB = await page.evaluate(() => { const [x, y] = window.__IW.cam.w2s(1.5, 1.5); return { x, y }; });
   await page.mouse.click(onB.x, onB.y, { button: 'right' });
   await page.waitForSelector('#ctxMenu:not([hidden]) [data-act="constraintConfig"]', { timeout: 3000 });
@@ -1393,7 +1400,7 @@ ok(true, '页面加载完成且调试钩子就绪');
     S.addEntity(st, 'sine', { A: 1, lam: 6.283185, phi: 0, cx: 0, cy: 0, dmin: -1e4, dmax: 1e4 });
     S.ensureEvaluated(st);
   });
-  await page.click('#toolbar button[data-tool="point"]');
+  await setTool('point');
   // 在正弦波上"截"两个点（x = π/3 与 x = π/3+0.6）
   const onCurve = (x) => page.evaluate((xx) => {
     const { st, cam, REGISTRY } = window.__IW;
@@ -1412,7 +1419,7 @@ ok(true, '页面加载完成且调试钩子就绪');
   ok(eps === 2, `曲线上截出两个点（${eps}）`);
 
   // 选中第一个点 → 右键 → 作切线
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   pt = await onCurve(Math.PI / 3);
   await page.mouse.click(pt.x, pt.y, { button: 'right' });
   await page.waitForSelector('#ctxMenu:not([hidden]) [data-act="mk:tangent"]', { timeout: 3000 });
@@ -1551,7 +1558,7 @@ const fxGenerate = async (src) => {
     S.addVariable(st, 'h', { value: 1, min: 0.0001, max: 2 });
   });
   // 步 3/4：在曲线上取两个点，x 分别绑定 a、a+h
-  await page.click('#toolbar button[data-tool="point"]');
+  await setTool('point');
   const onCurve = (x) => page.evaluate((xx) => {
     const { cam } = window.__IW;
     const y = Math.sin(xx);
@@ -1577,7 +1584,7 @@ const fxGenerate = async (src) => {
   ok(Math.abs(bound[0] - 1) < 1e-9 && Math.abs(bound[1] - 2) < 1e-9, `P 在 x=1、Q 在 x=1+h（${bound[0]}, ${bound[1]}）`);
 
   // 步 5：选 P、Q → 右键「连成割线」
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const pP = await onCurve(1), pQ = await onCurve(2);
   await page.mouse.click(pP.x, pP.y);
   await page.keyboard.down('Shift');
@@ -1777,7 +1784,7 @@ const fxGenerate = async (src) => {
     S.ensureEvaluated(st);
     S.emit(st, 'selection');
   });
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const mid = await page.evaluate(() => { const [x, y] = window.__IW.cam.w2s(1.4, -0.6); return { x, y }; });
   await page.mouse.click(mid.x, mid.y, { button: 'right' });
   await page.waitForSelector('#ctxMenu:not([hidden]) [data-act="link"]', { timeout: 3000 });
@@ -1926,7 +1933,7 @@ const fxGenerate = async (src) => {
   // 工具栏里有角度工具
   const hasBtn = await page.$('#toolbar button[data-tool="angle"]');
   ok(!!hasBtn, '工具栏新增了角度工具');
-  await page.click('#toolbar button[data-tool="angle"]');
+  await setTool('angle');
   const p1 = await at(-2, 0);     // 按在水平线上
   const p2 = await at(1, 2);      // 松在竖直线上
   await page.mouse.move(p1.x, p1.y);
@@ -2016,7 +2023,7 @@ const fxGenerate = async (src) => {
     S.ensureEvaluated(st);
     window.__pt = p.id;
   });
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const jp = await page.evaluate(([x, y]) => { const [sx, sy] = window.__IW.cam.w2s(x, y); return { x: sx, y: sy }; }, [2.06, 0.04]);
   // 真双击：两次快速按下抬起（我们的双击判定用"时间+距离"，不依赖 e.detail）
   await page.mouse.move(jp.x, jp.y);
@@ -2078,7 +2085,7 @@ const fxGenerate = async (src) => {
     S.ensureEvaluated(st);
     S.emit(st, 'selection');
   });
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const mid3 = await page.evaluate(() => { const [x, y] = window.__IW.cam.w2s(-1, 0); return { x, y }; });
   await page.mouse.click(mid3.x, mid3.y, { button: 'right' });
   await page.waitForSelector('#ctxMenu:not([hidden])', { timeout: 3000 });
@@ -2256,7 +2263,7 @@ const fxGenerate = async (src) => {
     S.ensureEvaluated(st);
     window.__ids = { c: c.id, ep: ep.id };
   });
-  await page.click('#toolbar button[data-tool="select"]');
+  await setTool('select');
   const jointPt = await page.evaluate(() => { const [x, y] = window.__IW.cam.w2s(2, 0); return { x, y }; });
   await page.mouse.move(jointPt.x, jointPt.y);
   await page.mouse.down(); await page.mouse.up();

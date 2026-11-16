@@ -19,6 +19,10 @@ await page.goto("http://localhost:5188/index.html", { waitUntil: "networkidle0" 
 await page.waitForFunction(() => !!window.__IW);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const bad = [];
+// ★ issue #11：底部工具栏默认隐藏（工具轮盘形态）；本用例走「点坐标系 / ƒx 按钮 → 弹出面板」
+//   这条真实按钮路径（点按钮会顺带打开菜单 / 选项卡），所以先切回工具栏形态。
+await page.evaluate(() => window.__IW.setToolMode('bar'));
+await wait(80);
 
 const geo = (id) => page.evaluate((i) => {
   const el = document.getElementById(i);

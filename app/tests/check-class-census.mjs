@@ -175,6 +175,9 @@ await page.evaluate(() => {
   window.__IW.renderOnce();
 });
 await wait(300);
+// ★ issue #11：坐标系三工具菜单靠点工具栏按钮打开；默认轮盘形态下工具栏隐藏 → 先切回工具栏形态
+await page.evaluate(() => window.__IW.setToolMode('bar'));
+await wait(100);
 await page.click('#toolbar button[data-tool="coordsys"]').catch(() => {});
 await wait(350);
 await harvest('坐标系三工具菜单');
@@ -186,6 +189,36 @@ await wait(450);
 await harvest('坐标系管理面板');
 await page.evaluate(() => { const b = document.getElementById('csPanelClose'); if (b) b.click(); }).catch(() => {});
 await wait(300);
+
+// ★ issue #11：工具栏默认改成轮盘形态 —— 轮盘的扇区/图标/标签/二级环/空位全是**呼出时才动态生成**的，
+//   普查必须真的按住中键拖一次，否则 .tw* 会被误判成死规则（与上面坐标系面板同一做法：真的走一遍界面）。
+//   顺带覆盖三种形态：主环 / 二级环 / 取消态；并把某个扇区留空以覆盖 .twEmpty（用户把扇区删空时才出现）。
+//   注意：上一段为点坐标系按钮刚切到工具栏形态 → 这里必须先切回轮盘形态，中键手势才会生效。
+await page.evaluate(() => window.__IW.setToolMode('wheel'));
+await wait(100);
+await page.evaluate(async () => {
+  const m = await import('/src/settings.js');
+  m.setSetting('wheelLayout', JSON.stringify(['select', 'point', 'segment', 'circle', 'freehand', 'angle', 'coordsys', '']));
+});
+await wait(220);
+await page.mouse.move(760, 470);
+await page.mouse.down({ button: 'middle' });
+await page.mouse.move(760 + 70, 470, { steps: 6 });        // 正东 → 1 号扇区（主环正常态 + 空位）
+await wait(280);
+await harvest('工具轮盘(主环/空位)');
+await page.mouse.move(760, 470 - 130, { steps: 6 });      // 正北 → 6 号扇区外推（二级环）
+await wait(280);
+await harvest('工具轮盘(二级环)');
+await page.mouse.move(760 + 175, 470 + 175, { steps: 6 }); // 超外环 → 取消态（.cancel）
+await wait(280);
+await harvest('工具轮盘(取消态)');
+await page.mouse.up({ button: 'middle' });
+await wait(200);
+await page.evaluate(async () => {
+  const m = await import('/src/settings.js');
+  m.setSetting('wheelLayout', '');                        // 复原默认布局，别污染后面的断言
+});
+await wait(180);
 
 // ★ 约束面板（左上操作面板）里的参照列表也用了新类（.wizList）→ 必须真的打开它采集，
 //   否则会被误判为死规则（与上面坐标系面板同一做法）。
