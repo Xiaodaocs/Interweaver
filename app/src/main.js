@@ -680,6 +680,15 @@ window.addEventListener('pointerup', () => { pointerHeld = false; }, true);
 window.addEventListener('pointercancel', () => { pointerHeld = false; }, true);
 window.addEventListener('blur', () => { pointerHeld = false; }, true);
 let toolFrameTick = 0;   // ★ 非 select 工具（画笔/放波…）时每帧重画 ✓（拖动预览不 emit ✗）
+
+// ★ 用户报告（2026-11-16）：关联视图的虚线默认不动，只有操作相关对象（帧键变化）时才动。
+//   根因：drawThread 的相位来自 performance.now()（render.js），属于**持续动画**；
+//   但帧键只覆盖了「变量动画 / 观测器」两类，静置零重绘 → 相位被冻结。
+//   整帧 60fps 太贵（issue #10 专门优化过静置零重绘），所以给连接动画一个 ≈15fps 的帧刻度：
+//   丝线每秒走 26px，15fps 下每帧 1.7px，观感仍是连续流动；connView 关闭且无闪烁时仍然零重绘。
+const CONN_ANIM_STEP_MS = 66;
+const frameStats = { draws: 0 };   // 验收用：真正执行 drawFrame 的次数
+window.__IW.frameStats = frameStats;
 function frame(t) {
   const dt = t - lastT; lastT = t;
   if (dt > 0) fpsEma = fpsEma * 0.95 + (1000 / dt) * 0.05;
@@ -704,14 +713,18 @@ function frame(t) {
     //        ② 帧键加入 st.boxSelect 与指针按住状态：按住期间每帧重绘（覆盖拖拽/框选/平移）
 const hoverKey = st.hover ? String(st.hover) : '-';   // st.hover 是 id 字符串 ✓
     const boxKey = st.boxSelect ? [st.boxSelect.x0, st.boxSelect.y0, st.boxSelect.x1, st.boxSelect.y1].join(',') : '-';
-    const flagsKey = [st.showParams, st.showGrid, st.showTicks, st.showControlPoints, st.labelsOn].join(',');
-    const frameKey = String(st.version || 0) + '|' + camKey + '|' + hoverKey + '|' + st.selection.size + '|' + st.tool + '|' + flagsKey + '|' + boxKey + '|' + (pointerHeld ? 'P' + (toolFrameTick++) : '') + '|' + (st.tool !== 'select' ? 'T' + (toolFrameTick++) : '') + '|' + (animActive ? 1 : 0) + (probeActive ? 1 : 0);
+    const flagsKey = [st.showParams, st.showGrid, st.showTicks, st.showControlPoints, st.labelsOn, st.connOn].join(',');
+    // 连接虚线是否"有一个正在播放的动画"：连接视图开着（或刚建绑定后的 3s 闪烁期）且确实存在丝线
+    const connActive = (st.connOn || performance.now() < (st.connFlashUntil || 0)) && st.bindings.size > 0;
+    const connTick = connActive ? Math.floor(t / CONN_ANIM_STEP_MS) : '';
+    const frameKey = String(st.version || 0) + '|' + camKey + '|' + hoverKey + '|' + st.selection.size + '|' + st.tool + '|' + flagsKey + '|' + boxKey + '|' + (pointerHeld ? 'P' + (toolFrameTick++) : '') + '|' + (st.tool !== 'select' ? 'T' + (toolFrameTick++) : '') + '|' + (animActive ? 1 : 0) + (probeActive ? 1 : 0) + '|' + connTick;
     if (frameKey !== lastFrameKey) {
       lastFrameKey = frameKey;
       // 求值也只在脏的时候做 ✓（每帧重算 = 持续分配 = 内存涨 ✓）
       // ★ issue #10 剖析（2026-11-09）：最小缩放下 57% 的 CPU 花在 ensureEvaluated ✗；
       //   帧键含相机 → 平移时也会重算整个场景（30 波约 37ms/帧 ✗）；求值只取决于实体参数/绑定，与相机无关 ✓
       if (st.dirty) S.ensureEvaluated(st);
+      frameStats.draws++;
       drawFrame(g, st, cam, canvas, {
         toolPreview: tools.drawToolPreview,
         varCardAnchor: panel.varCardAnchor,
