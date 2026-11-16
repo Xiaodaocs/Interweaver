@@ -203,13 +203,13 @@ await page.evaluate(async () => {
 await wait(220);
 await page.mouse.move(760, 470);
 await page.mouse.down({ button: 'middle' });
-await page.mouse.move(760 + 70, 470, { steps: 6 });        // 正东 → 1 号扇区（主环正常态 + 空位）
+await page.mouse.move(760 + 100, 470, { steps: 6 });       // 正东 100px（> StarPie 拖拽阈值 50）→ 主环 + 空位
 await wait(280);
 await harvest('工具轮盘(主环/空位)');
-await page.mouse.move(760, 470 - 130, { steps: 6 });      // 正北 → 6 号扇区外推（二级环）
+await page.mouse.move(760, 470 - 200, { steps: 6 });      // 正北 200px（> 二级触发 160）→ 二级弧
 await wait(280);
 await harvest('工具轮盘(二级环)');
-await page.mouse.move(760 + 175, 470 + 175, { steps: 6 }); // 超外环 → 取消态（.cancel）
+await page.mouse.move(760 + 300, 470 + 300, { steps: 6 }); // 半径≈424 > 取消距离 380 → 取消态（.cancel）
 await wait(280);
 await harvest('工具轮盘(取消态)');
 await page.mouse.up({ button: 'middle' });
