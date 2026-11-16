@@ -2292,3 +2292,52 @@ body.setPage { overflow-y: auto; overflow-x: hidden; }
   [data-iw-about="value"] { font-size: 18px; }
   [data-iw-about="rel-body"] { font-size: 14px; }
 }
+
+/* ============================================================
+   issue #11「G4_工具轮盘」：中键拖拽轮盘（默认形态）
+   · 轮盘形态下底部工具栏隐藏（设置 →「操作 → 工具形式」可切回）
+   · 颜色 / 半径 / 工具位置都在设置里改，这里只放几何与主题样式
+   ============================================================ */
+body.iw-tool-wheel #dockBar { display: none; }
+body.tw-active { user-select: none; }
+
+.toolWheel { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
+.toolWheel .twSvg { position: absolute; overflow: visible; filter: drop-shadow(0 12px 32px rgba(0,0,0,.16)); }
+.twHalo { fill: var(--paper); opacity: .92; }
+.twHub { fill: var(--paper); stroke: var(--hairline); }
+.twSec { fill: rgba(0,0,0,.045); stroke: rgba(0,0,0,.07); stroke-width: 1; }
+.twSec.on { fill: var(--tw-accent, var(--accent)); fill-opacity: .16; stroke: var(--tw-accent, var(--accent)); stroke-width: 1.6; }
+.twSec.dim { opacity: .45; }
+.twItem .twIcon { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.twItem.on .twIcon { stroke: var(--tw-accent, var(--accent)); }
+.twItem .twLabel { fill: var(--ink); font-family: var(--font-ui); font-size: 12px; text-anchor: middle; }
+.twItem .twHint { fill: var(--ink-2); font-family: var(--font-num); font-size: 10px; text-anchor: middle; }
+.twSubLabel { fill: var(--ink-2); font-family: var(--font-ui); font-size: 11.5px; text-anchor: middle; }
+.twSubLabel.on { fill: var(--ink); font-weight: 600; }
+.twEmpty { fill: var(--ink-2); opacity: .45; font-size: 11px; text-anchor: middle; dominant-baseline: middle; }
+
+.twCenter { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); min-width: 76px; text-align: center; pointer-events: none; }
+.twCenter b { display: block; font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: .2px; }
+.twCenter span { display: block; margin-top: 2px; font-size: 10.5px; color: var(--ink-2); font-family: var(--font-num); }
+.toolWheel.cancel .twCenter b { color: var(--warn); }
+
+:root[data-theme="dark"] .twHalo { fill: #1C1C1E; opacity: .94; }
+:root[data-theme="dark"] .twHub { fill: #1C1C1E; stroke: #FFFFFF1A; }
+:root[data-theme="dark"] .twSec { fill: rgba(255,255,255,.07); stroke: rgba(255,255,255,.10); }
+:root[data-theme="dark"] .twItem .twIcon { stroke: #EDEDF0; }
+:root[data-theme="dark"] .twItem .twLabel { fill: #EDEDF0; }
+
+/* 设置页：新增的取色器 / 数字框 / 轮盘工具位置列表 */
+.setRow2 input[type=color] { margin-left: auto; width: 40px; height: 26px; padding: 0; border: none; background: none; border-radius: 8px; cursor: pointer; }
+.setRow2 input[type=number] { margin-left: auto; width: 88px; padding: 5px 8px; border-radius: 9px; font-size: 13px; background: #00000008; color: var(--ink); border: none; font-family: var(--font-num); }
+.wlWrap { padding: 2px 6px 8px; }
+.wlWrap .setSecHint { display: block; margin: 2px 0 4px; line-height: 1.5; }
+.wlRow { padding: 5px 6px; }
+.wlReset { margin: 6px 6px 0; padding: 6px 12px; border-radius: 9px; font-size: 12.5px; background: #00000008; color: var(--ink-2); }
+.wlReset:hover { background: #00000012; color: var(--ink); }
+
+/* 轮盘形态下底部没有工具栏：这几个"贴在工具栏之上"的浮层改贴底边，避免悬空 78px 的空白。
+   （#varWin 是用户自己摆放的常驻窗口，不属于工具栏浮层，位置不变） */
+body.iw-tool-wheel #csMenu,
+body.iw-tool-wheel #fwMenu,
+body.iw-tool-wheel #presetDock { bottom: 18px; }

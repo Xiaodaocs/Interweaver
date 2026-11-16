@@ -16,6 +16,8 @@ import { armSfx, playSfx, setSfxEnabled, sfxEnabled } from './sfx.js';
 import { getSetting, setSetting, onSettingChange, bindStorageSync, adoptRemote } from './settings.js';
 import { deserializeScene } from './scenes/schema.js';
 import { createCoordsysUI } from './coordsysUI.js';
+// ★ issue #11「工具轮盘」：中键拖拽轮盘（默认形态；设置 →「操作」可切回底部工具栏）
+import { installToolWheel, applyToolMode, wheelDebug } from './wheel.js';
 import { downloadScene, pickSceneFile, newScene, saveDraft, readDraft, readDraftDetailed, clearDraft, FILE_EXT, lastDraftStatus, adoptRemoteDraft, sceneToText } from './sceneFile.js';
 import { captureShot, shotsEnabled, setShotsEnabled } from './achievements/shot.js';
 import { openStarMap } from './starmap.js';
@@ -301,6 +303,15 @@ const fxDock = createFxDock(st, {
   onGenerated: () => { tools.setTool('select'); panel.setTab('props'); },
   onClosed: () => { tools.setTool('select'); },
 });
+
+// ★ issue #11：安装工具轮盘。中键按住拖动超过阈值出轮盘，松开落到悬停工具；
+//   默认轮盘形态（底部工具栏隐藏），设置「操作 → 工具形式」可切回工具栏。
+installToolWheel({ currentTool: () => st.tool });
+window.__IW.wheel = { debug: wheelDebug, applyMode: applyToolMode };
+// 测试/调试：显式切换工具形态（轮盘 ↔ 底部工具栏）。产品里这个开关在设置 →「操作 → 工具形式」。
+window.__IW.setToolMode = (m) => { setSetting('toolMode', m === 'bar' ? 'bar' : 'wheel'); applyToolMode(); };
+// 测试/调试：编程式切换当前工具（不依赖工具栏按钮可见性）
+window.__IW.setTool = (t) => tools.setTool(t);
 
 S.on(st, (kind) => { if (kind === 'structure' || kind === 'selection') panel.render(); });
 
