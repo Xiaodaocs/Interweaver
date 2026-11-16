@@ -176,6 +176,44 @@ console.log('══ ⑥ 二级面板：按需出现、只画父扇区那段弧�
   await wait(200);
 }
 
+console.log('══ ⑥½ 二级面板不闪烁：选中项不变就不重绘 ══');
+{
+  await dragTo(270, 200);                    // 进入坐标系二级（sub1 = 坐标系视图）
+  let d = await dbg();
+  check('已进入二级', d.selection && d.selection.level === 1, JSON.stringify(d.selection));
+  const anim = await page.evaluate(() => {
+    const el = document.querySelector('#toolWheel .twSub');
+    return el ? getComputedStyle(el).animationName : 'missing';
+  });
+  check('二级面板没有入场动画（不再随重建反复重播）', anim === 'none', String(anim));
+
+  const before = (await dbg()).paints;
+  // 在同一个子项内连续微动 12 次（角度 ±3°、半径 190–206）—— 选中项不变，不应产生任何重绘
+  for (let k = 0; k < 12; k++) {
+    const deg = 270 + (k % 2 === 0 ? 3 : -3);
+    const px = 190 + (k % 3) * 8;
+    await page.mouse.move(CENTER.x + Math.cos(deg * Math.PI / 180) * px,
+      CENTER.y + Math.sin(deg * Math.PI / 180) * px, { steps: 1 });
+    await wait(20);
+  }
+  await wait(120);
+  const afterSame = (await dbg()).paints;
+  check('同一子项内连续移动 12 次：重绘次数不增加（不再闪）', afterSame === before, 'paints ' + before + ' → ' + afterSame);
+
+  // 跨到相邻子项（270° → 285°）必须重绘一次，证明"该刷新时仍然刷新"
+  await page.mouse.move(CENTER.x + Math.cos(285 * Math.PI / 180) * 200,
+    CENTER.y + Math.sin(285 * Math.PI / 180) * 200, { steps: 2 });
+  await wait(160);
+  const afterCross = await dbg();
+  check('跨到相邻子项时才重绘一次',
+    afterCross.paints > afterSame && afterCross.selection && d.selection && afterCross.selection.sub !== d.selection.sub,
+    'paints ' + afterSame + ' → ' + afterCross.paints + ', sub ' + (d.selection && d.selection.sub) + ' → ' + (afterCross.selection && afterCross.selection.sub));
+  await endDrag();
+  await wait(240);
+  await page.mouse.click(10, 10);
+  await wait(180);
+}
+
 console.log('══ ⑦ 二级直达：函数生成器 / 傅里叶变换不再弹选项卡 ══');
 {
   // 7 号扇区（函数）子项 3 个：300° 生成器 / 315° 傅里叶 / 330° 预设库

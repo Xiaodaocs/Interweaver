@@ -117,6 +117,17 @@ let cx = 0, cy = 0;
 let startX = 0, startY = 0;
 let cur = null;
 let rafId = 0;
+// ★ 闪烁修复：轮盘只在"选中项真正变化"时重绘。
+//   在此之前 pointermove 每一帧都重建整个 svg（含二级面板），而 .twSub 又带入场动画，
+//   于是每移动一下鼠标二级面板就整块重播一次 → 用户看到"整个二级页面一直闪"。
+let lastPaintedSig = null;
+let paintCount = 0;
+
+/** 选中项签名：只包含"会影响画面"的字段（r / deg 每帧都在变，不能进签名） */
+function selSig(sel) {
+  if (!sel) return '-';
+  return [sel.level, sel.slot, sel.sub, sel.cancel ? 1 : 0, sel.dead ? 1 : 0].join('|');
+}
 let installed = false;
 let currentTool = () => 'select';
 // 呼出时快照：getSetting 要读 localStorage + JSON.parse，不能放进 pointermove（60–120Hz）
@@ -138,7 +149,7 @@ function ensureDom() {
 }
 
 function hideAll() {
-  armed = false; shown = false; pid = null; cur = null;
+  armed = false; shown = false; pid = null; cur = null; lastPaintedSig = null;
   if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
   if (root) { root.hidden = true; root.classList.remove('on', 'cancel'); }
   document.body.classList.remove('tw-active');
@@ -170,6 +181,7 @@ function showAt(x, y) {
   void root.offsetWidth;
   root.classList.add('on');
   paint();
+  lastPaintedSig = selSig(cur);
 }
 
 // 几何（px）：死区/二级触发/取消直接来自 StarPie 的绝对像素，按半径等比缩放
@@ -293,6 +305,7 @@ function schedule() {
 
 function paint() {
   if (!root || !shown) return;
+  paintCount++;
   const R = snap.R;
   const accent = snap.accent;
   const layout = snap.layout;
@@ -474,7 +487,8 @@ function onPointerMove(e) {
     showAt(startX, startY);
   }
   cur = computeSelection(e.clientX, e.clientY);
-  schedule();
+  const sig = selSig(cur);
+  if (sig !== lastPaintedSig) { lastPaintedSig = sig; schedule(); }
 }
 
 function onPointerUp(e) {
@@ -520,6 +534,7 @@ export function wheelDebug() {
     mode: toolMode(),
     shown,
     armed,
+    paints: paintCount,
     selection: cur,
     tools: Object.keys(WHEEL_TOOLS),
     geometry: {

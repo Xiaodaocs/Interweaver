@@ -2329,8 +2329,8 @@ body.tw-active { user-select: none; }
 .twHint { fill: var(--ink-2); font-family: var(--font-num); font-size: 10px; text-anchor: middle; opacity: .8; }
 .twEmpty { fill: var(--ink-2); font-size: 11px; text-anchor: middle; opacity: .45; }
 
-.twSub { animation: twSubIn 120ms ease-out both; }
-@keyframes twSubIn { from { opacity: 0; } to { opacity: 1; } }
+/* 二级面板不再挂入场动画：面板内容会随选中项重建，动画会反复重播导致闪烁 */
+.twSub { opacity: 1; }
 .twSubBand { fill: rgba(255,255,255,.52); stroke: rgba(255,255,255,.85); }
 .twSubSec { fill: transparent; }
 .twSubSec.on { fill: var(--tw-accent, #A78BFA); fill-opacity: .34; stroke: var(--tw-accent, #A78BFA); stroke-width: 1.8; }
