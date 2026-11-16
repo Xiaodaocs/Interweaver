@@ -414,6 +414,18 @@ canvas.addEventListener('pointerdown', () => {
   if (st.tool === 'presets') tools.setTool('select');
 }, true);
 
+// ---------- 彩蛋：导航栏右侧「教程」 ----------
+// 用户要求：按下后 50% 概率跳这条 B 站视频、50% 概率跳另一条（每次点击独立随机）。
+// 用**新标签页**打开：教程是外部页面，不该把用户正在编辑的画布导航走（草稿虽会自动存，但丢上下文很烦）。
+const TUTORIAL_URLS = [
+  'https://www.bilibili.com/video/BV1GJ411x7h7/?spm_id_from=333.337.search-card.all.click&vd_source=1afa4f8a78bf1e8fd79320427cf5930f',
+  'https://www.bilibili.com/video/BV1NWktBfEjh/?spm_id_from=333.337.search-card.all.click&vd_source=1afa4f8a78bf1e8fd79320427cf5930f',
+];
+document.getElementById('tutorialBtn')?.addEventListener('click', () => {
+  const url = TUTORIAL_URLS[Math.random() < 0.5 ? 0 : 1];
+  window.open(url, '_blank', 'noopener,noreferrer');
+});
+
 // ---------- 右键菜单 ----------
 canvas.addEventListener('contextmenu', (e) => {
   e.preventDefault();

@@ -944,6 +944,9 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
 .mbLeft { display: flex; align-items: center; gap: 2px; }
 .mbRight { margin-left: auto; display: flex; align-items: center; gap: 2px; }
 .mbRight button { width: 30px; height: 30px; border-radius: 9px; color: var(--ink-2); font-size: 14px; }
+/* ★ 彩蛋：右侧「教程」是**文字**按钮（两个汉字），要覆盖上面那条图标按钮的 30px 方块尺寸；
+   其余观感直接复用 .mbTop（与「文件/编辑/设置」一致，不引入新类名）。 */
+#menubar .mbRight button.mbTop { width: auto; height: 30px; padding: 0 10px; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; }
 .mbRight button:hover { background: #00000010; color: var(--ink); }
 /* ★ 用户要求："把成就按钮旁边表明文本『成就』并放到导航栏中间"。
    注意：只写 margin:0 auto 是**在剩余空间里**居中，而左侧菜单比右侧功能键窄，
