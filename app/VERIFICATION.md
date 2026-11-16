@@ -452,6 +452,9 @@ S.ensureEvaluated(st, { solve: true, pin: pinKeys });
 - 本轮实跑结果：**全部通过（0 项失败）**；页面 `pageerror` = 0。
 - 截图（临时目录，未提交进仓库）：`%TEMP%\iw-wheel-01-open.png`（浅色主轮盘）、
   `iw-wheel-02-sub.png`（二级环）、`iw-wheel-03-settings.png`（设置「操作」栏新增项）、`iw-wheel-04-dark.png`（深色）。
+- **统一验证链**（`npm run verify`，全量）：核心 158/0、E2E 264/0、布局 65/0、视觉 15/0、性能 7/0，
+  新增「工具轮盘验收」✅ 0 项失败；唯一红点是**改动前就已存在**的 2 条 `check-personalize` 主题横扫旧断言
+  （与本改动无关，历史记录里已多次说明）。
 - 存量测试适配：工具栏默认隐藏后，链内 7 个测试改为先用 `window.__IW.setToolMode('bar')` 进入工具栏形态
   （详见各文件内注释）；轮盘形态本身由 `check-tool-wheel.mjs` 覆盖。
 
