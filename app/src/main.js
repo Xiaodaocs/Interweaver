@@ -200,18 +200,9 @@ function makeCalculus(kind, entId) {
   // ★ issue #1：右键任何曲线 → 傅里叶变换 → **转换为多个波** ✓
   //   （与界面里的合成波共用同一份 FFT 与同一套取样 ✓ 单一事实来源 ✓）
   if (kind === 'fourier') {
-    // 右键路径**按需创建** ✓（fx 选项卡那条也走 if (!fwUI) 守卫 ✓ 所以运行时永远只有一份实例 ✓
-    //   代价是创建参数写了两处 ✗ —— 若以后要加参数，记得两处一起改 ✓ 我在此如实标注）
-    if (!fwUI) {
-      fwUI = createFourierUI({
-        st, S, cam, REGISTRY,
-        hooks: {
-          hint,
-          redraw: () => { try { const f = window.__IW && window.__IW.renderOnce; if (typeof f === 'function') f(); } catch { /* 重绘交给 emit ✓ */ } },
-          armPlace: () => { tools.setTool('fourierplace'); },
-        },
-      });
-    }
+    // ★ issue #11：创建实例的逻辑统一到 ensureFourierUI()（函数声明会提升，所以这里可以先引用）——
+    //   此前这一处与 fx 选项卡那处各写了一份创建参数（注释里也承认"两处要一起改"），现已消除重复。
+    ensureFourierUI();
     const r = fwUI.toWaves(entId, 6);
     if (!r.ok) { hint('⚠ 这条曲线没法转换为波：' + (r.reason || '未知原因')); return; }
     st.selection = new Set(r.created.map((e) => e.id));
@@ -315,6 +306,65 @@ window.__IW.setTool = (t) => tools.setTool(t);
 
 S.on(st, (kind) => { if (kind === 'structure' || kind === 'selection') panel.render(); });
 
+// ---------- 函数工具的「直连入口」（issue #11 ②）----------
+// 之前只有"点 ƒx 按钮 → 弹选项卡 → 再点一项"这一条路；轮盘的二级项如果还点 ƒx 按钮，
+// 就会再弹一次选项卡（用户实测：选「函数→函数生成器」后底下依旧出现选择框）。
+// 现在把两件事各做成**唯一实现**：工具栏按钮、轮盘二级项、右键菜单共用，避免逻辑分叉。
+function ensureFourierUI() {
+  if (fwUI) return fwUI;
+  fwUI = createFourierUI({
+    st, S, cam, REGISTRY,
+    hooks: {
+      hint,
+      // ⚠️ 这里原来写 `redraw: () => redrawAll()` ✗ —— 实测报 **redrawAll is not defined** ✗
+      //   （它不在这个作用域里 ✓ 而且这个异常会从 placeAt 里抛出去 ✗ 把后面的 setTool 也带死 ✗）
+      //   → 改用项目**公开的**渲染钩子 window.__IW.renderOnce ✓ 并兜住异常 ✓
+      redraw: () => { try { const f = window.__IW && window.__IW.renderOnce; if (typeof f === 'function') f(); } catch { /* 重绘交给 emit ✓ */ } },
+      // 选「函数绘制器」→ 走原来的 fxDock 流程 ✓（行为与改动前**完全一致** ✓）
+      openDrawer: () => openFxDrawer(),
+      // 卡片里点「确定」→ 武装放置（下一画布点击就落合成波 ✓）
+      armPlace: () => { tools.setTool('fourierplace'); },
+      // 没有 yAt 的曲线（圆/隐函数/自由曲线）→ 用实体自己的参数取样 ✓
+      pointAt: (ent, V, t2) => {
+        const def = REGISTRY[ent.type] || {};
+        if (typeof def.pointAt === 'function') return def.pointAt(ent, V, t2);
+        return null;
+      },
+    },
+  });
+  return fwUI;
+}
+
+/** 函数生成器（= 工具栏 ƒx 的「函数绘制器」那一项）：直接打开左下/左上的创作器，不再经过选项卡 */
+function openFxDrawer() {
+  const willOpen = !fxDock.isOpen();
+  dock.toggle(false);
+  if (willOpen) {
+    tools.setTool('presets');
+    csUI.hideMenu();
+    const csp = document.getElementById('csPanel');
+    if (csp) csp.hidden = true;
+    fxDock.show();
+    makeWindow(document.getElementById('fxDock'));
+  } else {
+    tools.setTool('select');
+  }
+}
+
+/** 傅里叶变换：直接打开傅里叶卡片，不再经过选项卡 */
+function openFourierCard() {
+  ensureFourierUI();
+  dock.toggle(false);
+  fxDock.hide();
+  fwUI.openCard();
+}
+
+// 供工具轮盘的二级项调用（见 src/wheel.js 的 commit()）：只有这里能做"直达"
+window.__IW.toolUI = {
+  fxDrawer: () => openFxDrawer(),
+  fourier: () => openFourierCard(),
+};
+
 // ---------- 工具栏 ----------
 // ② 预设库按钮已移出 #toolbar（单独一组）→ 选择器必须同时覆盖它，否则点击无反应
   document.querySelectorAll('#toolbar button[data-tool], #presetBtn').forEach((b) => {
@@ -335,42 +385,9 @@ S.on(st, (kind) => { if (kind === 'structure' || kind === 'selection') panel.ren
       return;
     }
     if (t === 'fx') {
-      // ★ issue #1：点「fx」**先出选项卡**（函数绘制器 / 傅里叶变换），而不是直接弹函数绘制器 ✓
-      //   （issue 原文："点击函数工具不再直接弹出函数绘制器，而是会出现和坐标系工具一样的选项卡" ✓）
-      if (!fwUI) {
-        fwUI = createFourierUI({
-          st, S, cam, REGISTRY,
-          hooks: {
-            hint,
-            // ⚠️ 这里原来写 `redraw: () => redrawAll()` ✗ —— 实测报 **redrawAll is not defined** ✗
-            //   （它不在这个作用域里 ✓ 而且这个异常会从 placeAt 里抛出去 ✗ 把后面的 setTool 也带死 ✗）
-            //   → 改用项目**公开的**渲染钩子 window.__IW.renderOnce ✓ 并兜住异常 ✓
-            //     （即便渲染失败，tools.js 之后的 S.emit(st,'selection') 也会触发重绘 ✓ 不会白放 ✗）
-            redraw: () => { try { const f = window.__IW && window.__IW.renderOnce; if (typeof f === 'function') f(); } catch { /* 重绘交给 emit ✓ */ } },
-            // 选「函数绘制器」→ 走原来的 fxDock 流程 ✓（行为与改动前**完全一致** ✓）
-            openDrawer: () => {
-              const willOpen = !fxDock.isOpen();
-              dock.toggle(false);
-              if (willOpen) {
-                tools.setTool('presets');
-                csUI.hideMenu();
-                const csp = document.getElementById('csPanel');
-                if (csp) csp.hidden = true;
-                fxDock.show();
-                makeWindow(document.getElementById('fxDock'));
-              } else { tools.setTool('select'); }
-            },
-            // 卡片里点「确定」→ 武装放置（下一画布点击就落合成波 ✓）
-            armPlace: () => { tools.setTool('fourierplace'); },
-            // 没有 yAt 的曲线（圆/隐函数/自由曲线）→ 用实体自己的参数取样 ✓
-            pointAt: (ent, V, t) => {
-              const def = REGISTRY[ent.type] || {};
-              if (typeof def.pointAt === 'function') return def.pointAt(ent, V, t);
-              return null;
-            },
-          },
-        });
-      }
+      // ★ issue #1：点「fx」先出选项卡（函数绘制器 / 傅里叶变换），而不是直接弹函数绘制器 ✓
+      // ★ issue #11：创建实例的逻辑抽到 ensureFourierUI()，与轮盘二级项共用同一份实现
+      ensureFourierUI();
       dock.toggle(false);
       fwUI.toggleChooser();
       return;

@@ -379,7 +379,7 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
 
 /* ---------- S7 场景列表 ---------- */
 #sceneList { position: fixed; inset: 0; background: #F5F5F7F2; backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%); z-index: 82; display: flex; align-items: center; justify-content: center; }
+  -webkit-backdrop-filter: blur(22px) saturate(175%); z-index: 82; display: flex; align-items: center; justify-content: center; }
 .slInner { width: min(680px, 92vw); max-height: 80vh; display: flex; flex-direction: column;
   background: var(--glass); border-radius: 18px; box-shadow: 0 20px 60px #0003, 0 0 0 .5px #FFFFFF88; overflow: hidden; }
 .slHead { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: .5px solid var(--hairline); }
@@ -2295,39 +2295,79 @@ body.setPage { overflow-y: auto; overflow-x: hidden; }
 
 /* ============================================================
    issue #11「G4_工具轮盘」：中键拖拽轮盘（默认形态）
-   · 轮盘形态下底部工具栏隐藏（设置 →「操作 → 工具形式」可切回）
-   · 颜色 / 半径 / 工具位置都在设置里改，这里只放几何与主题样式
+   · 视觉对齐 StarPie（UiStyle=Glassmorphism）：半透明玻璃底盘 + 浮出动画
+   · 圆盘默认半径 150px（用户要求增大）；高亮默认浅紫 #A78BFA
+   · 二级面板只在需要时出现，且只画父扇区那一段弧（不再有整圈第二层）
    ============================================================ */
 body.iw-tool-wheel #dockBar { display: none; }
 body.tw-active { user-select: none; }
 
-.toolWheel { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
-.toolWheel .twSvg { position: absolute; overflow: visible; filter: drop-shadow(0 12px 32px rgba(0,0,0,.16)); }
-.twHalo { fill: var(--paper); opacity: .92; }
-.twHub { fill: var(--paper); stroke: var(--hairline); }
-.twSec { fill: rgba(0,0,0,.045); stroke: rgba(0,0,0,.07); stroke-width: 1; }
-.twSec.on { fill: var(--tw-accent, var(--accent)); fill-opacity: .16; stroke: var(--tw-accent, var(--accent)); stroke-width: 1.6; }
-.twSec.dim { opacity: .45; }
-.twItem .twIcon { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.twItem.on .twIcon { stroke: var(--tw-accent, var(--accent)); }
-.twItem .twLabel { fill: var(--ink); font-family: var(--font-ui); font-size: 12px; text-anchor: middle; }
-.twItem .twHint { fill: var(--ink-2); font-family: var(--font-num); font-size: 10px; text-anchor: middle; }
-.twSubLabel { fill: var(--ink-2); font-family: var(--font-ui); font-size: 11.5px; text-anchor: middle; }
-.twSubLabel.on { fill: var(--ink); font-weight: 600; }
-.twEmpty { fill: var(--ink-2); opacity: .45; font-size: 11px; text-anchor: middle; dominant-baseline: middle; }
+.toolWheel { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 60; pointer-events: none; }
+.toolWheel .twGlass {
+  position: absolute; border-radius: 50%;
+  background: rgba(255,255,255,.55);
+  border: 1px solid rgba(255,255,255,.9);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 18px 60px rgba(31,31,46,.16), 0 2px 10px rgba(31,31,46,.08), inset 0 1px 0 rgba(255,255,255,.72);
+}
+.toolWheel .twSvg { position: absolute; overflow: visible; }
 
-.twCenter { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); min-width: 76px; text-align: center; pointer-events: none; }
-.twCenter b { display: block; font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: .2px; }
+/* 浮出：轻微放大 + 淡入 + 去模糊（StarPie AnimationSpeed=Balanced 的观感） */
+.toolWheel.on { animation: twPop 170ms cubic-bezier(.22,.9,.28,1.12) both; }
+@keyframes twPop {
+  0% { opacity: 0; transform: scale(.86); filter: blur(6px); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+
+.twSec { fill: rgba(122,114,166,.10); stroke: rgba(84,80,120,.16); stroke-width: 1; }
+.twSec.on { fill: var(--tw-accent, #A78BFA); fill-opacity: .34; stroke: var(--tw-accent, #A78BFA); stroke-width: 2.2; filter: drop-shadow(0 0 14px var(--tw-accent, #A78BFA)); }
+.twItem .twIcon { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.twItem.on .twIcon { stroke: var(--tw-accent, #A78BFA); opacity: 1; }
+.twItem.on .twLabel { font-weight: 600; }
+.twLabel { fill: var(--ink); font-family: var(--font-ui); text-anchor: middle; font-weight: 500; }
+.twHint { fill: var(--ink-2); font-family: var(--font-num); font-size: 10px; text-anchor: middle; opacity: .8; }
+.twEmpty { fill: var(--ink-2); font-size: 11px; text-anchor: middle; opacity: .45; }
+
+.twSub { animation: twSubIn 120ms ease-out both; }
+@keyframes twSubIn { from { opacity: 0; } to { opacity: 1; } }
+.twSubBand { fill: rgba(255,255,255,.52); stroke: rgba(255,255,255,.85); }
+.twSubSec { fill: transparent; }
+.twSubSec.on { fill: var(--tw-accent, #A78BFA); fill-opacity: .34; stroke: var(--tw-accent, #A78BFA); stroke-width: 1.8; }
+.twSubLabel { fill: var(--ink-2); font-family: var(--font-ui); text-anchor: middle; }
+.twSubLabel.on { fill: var(--ink); font-weight: 600; }
+
+.twCenter { position: absolute; left: 0; top: 0; transform: translate(-50%,-50%); min-width: 76px; text-align: center; pointer-events: none; }
+.twCenter b { display: block; font-size: var(--tw-cf, 13px); font-weight: 600; color: var(--ink); }
 .twCenter span { display: block; margin-top: 2px; font-size: 10.5px; color: var(--ink-2); font-family: var(--font-num); }
 .toolWheel.cancel .twCenter b { color: var(--warn); }
 
-:root[data-theme="dark"] .twHalo { fill: #1C1C1E; opacity: .94; }
-:root[data-theme="dark"] .twHub { fill: #1C1C1E; stroke: #FFFFFF1A; }
-:root[data-theme="dark"] .twSec { fill: rgba(255,255,255,.07); stroke: rgba(255,255,255,.10); }
-:root[data-theme="dark"] .twItem .twIcon { stroke: #EDEDF0; }
-:root[data-theme="dark"] .twItem .twLabel { fill: #EDEDF0; }
+:root[data-theme="dark"] .toolWheel .twGlass { background: rgba(24,24,32,.46); border-color: rgba(255,255,255,.14); box-shadow: 0 18px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.10); }
+:root[data-theme="dark"] .twSec { fill: rgba(255,255,255,.06); stroke: rgba(255,255,255,.14); }
+:root[data-theme="dark"] .twItem .twIcon { stroke: #ECECF1; }
+:root[data-theme="dark"] .twLabel { fill: #ECECF1; }
+:root[data-theme="dark"] .twSubBand { fill: rgba(255,255,255,.05); stroke: rgba(255,255,255,.12); }
+:root[data-theme="dark"] .twSubLabel { fill: #B9B9C4; }
+:root[data-theme="dark"] .twSubLabel.on { fill: #ECECF1; }
 
-/* 设置页：新增的取色器 / 数字框 / 轮盘工具位置列表 */
+/* 轮盘形态下底部没有工具栏：这几个"贴在工具栏之上"的浮层改贴底边，避免悬空 78px 的空白。
+   （#varWin 是用户自己摆放的常驻窗口，不属于工具栏浮层，位置不变） */
+body.iw-tool-wheel #csMenu,
+body.iw-tool-wheel #fwMenu,
+body.iw-tool-wheel #presetDock { bottom: 18px; }
+
+/* 设置页：轮盘设置（单独一栏，可收起/展开） */
+.wsGroup { margin-top: 4px; border-top: 1px solid var(--hairline); }
+.wsHead { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 6px 9px; font-size: 13.5px; color: var(--ink); text-align: left; }
+.wsHead:hover { color: var(--ink); }
+.wsTitle { font-weight: 600; }
+.wsChev { margin-left: auto; font-size: 12px; color: var(--ink-2); opacity: .7; transition: transform .24s ease; }
+.wsGroup.open .wsChev { transform: rotate(180deg); }
+.wsBody { overflow: hidden; max-height: 0; transition: max-height .3s ease; }
+.wsGroup.open .wsBody { max-height: 1500px; }
+.wsInner { padding: 0 2px 4px; }
+
+/* 设置页新增控件（取色器 / 数字框 / 轮盘工具位置）—— 之前替换轮盘样式块时被误删，这里补回 */
 .setRow2 input[type=color] { margin-left: auto; width: 40px; height: 26px; padding: 0; border: none; background: none; border-radius: 8px; cursor: pointer; }
 .setRow2 input[type=number] { margin-left: auto; width: 88px; padding: 5px 8px; border-radius: 9px; font-size: 13px; background: #00000008; color: var(--ink); border: none; font-family: var(--font-num); }
 .wlWrap { padding: 2px 6px 8px; }
@@ -2335,9 +2375,3 @@ body.tw-active { user-select: none; }
 .wlRow { padding: 5px 6px; }
 .wlReset { margin: 6px 6px 0; padding: 6px 12px; border-radius: 9px; font-size: 12.5px; background: #00000008; color: var(--ink-2); }
 .wlReset:hover { background: #00000012; color: var(--ink); }
-
-/* 轮盘形态下底部没有工具栏：这几个"贴在工具栏之上"的浮层改贴底边，避免悬空 78px 的空白。
-   （#varWin 是用户自己摆放的常驻窗口，不属于工具栏浮层，位置不变） */
-body.iw-tool-wheel #csMenu,
-body.iw-tool-wheel #fwMenu,
-body.iw-tool-wheel #presetDock { bottom: 18px; }
