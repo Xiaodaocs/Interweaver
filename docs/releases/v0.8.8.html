@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交织者 Interweaver · v0.8.8 更新日志</title>
+<style>
+  :root{
+    --paper:#F5F5F7; --paper-2:#FFFFFF; --card:#FFFFFF; --ink:#1D1D1F; --ink-2:#6E6E73; --ink-3:#8A8A96;
+    --accent:#5E5CE6; --accent-2:#817DF2; --accent-3:#B9B6FF; --accent-soft:#5E5CE612; --gold:#C9A227;
+    --hairline:rgba(0,0,0,.08); --shadow:0 18px 50px rgba(29,29,31,.08), 0 2px 8px rgba(29,29,31,.04);
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Consolas,monospace;
+    --radius:22px; --max:1080px;
+  }
+  [data-theme="dark"]{
+    --paper:#0B0B14; --paper-2:#111120; --card:#15152A; --ink:#F4F3FF; --ink-2:#B8B6CC; --ink-3:#8E8BA6;
+    --accent:#B9B6FF; --accent-2:#817DF2; --accent-3:#5E5CE6; --accent-soft:#817DF218;
+    --hairline:rgba(255,255,255,.12); --shadow:0 18px 50px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.25);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--paper);color:var(--ink);font-family:var(--font);line-height:1.75;-webkit-font-smoothing:antialiased;font-size:15.5px}
+  body::before{content:"";position:fixed;inset:0;background-image:radial-gradient(rgba(94,92,230,.10) 1px,transparent 1px);background-size:26px 26px;pointer-events:none;z-index:0;opacity:.55}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  img{max-width:100%;display:block}
+  code{font-family:var(--mono);font-size:.9em;background:var(--accent-soft);border:.5px solid var(--hairline);border-radius:6px;padding:1px 6px}
+  .topbar{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--paper) 78%,transparent);backdrop-filter:blur(18px) saturate(1.6);border-bottom:.5px solid var(--hairline)}
+  .topbar-inner{max-width:var(--max);margin:0 auto;display:flex;align-items:center;gap:18px;padding:12px 24px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:.02em;color:var(--ink)}
+  .brand svg{width:26px;height:26px}
+  .brand small{font-weight:500;color:var(--ink-2);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+  .nav{display:flex;gap:13px;margin-left:auto;font-size:12.5px;color:var(--ink-2)}
+  .nav a{color:inherit} .nav a:hover{color:var(--accent);text-decoration:none}
+  .ver-pill{font-family:var(--mono);font-size:11.5px;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:999px;padding:4px 10px;background:var(--accent-soft)}
+  .theme-btn{border:.5px solid var(--hairline);background:var(--card);color:var(--ink-2);border-radius:10px;height:32px;padding:0 12px;font-size:12.5px;cursor:pointer;font-family:inherit}
+  .theme-btn:hover{color:var(--ink);border-color:var(--accent)}
+  main{position:relative;z-index:1;max-width:var(--max);margin:0 auto;padding:36px 24px 80px}
+  .hero{position:relative;display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);border-radius:var(--radius);overflow:hidden;background:#0B0B14;box-shadow:var(--shadow);border:.5px solid rgba(255,255,255,.08)}
+  .hero-copy{display:flex;flex-direction:column;justify-content:center;padding:clamp(28px,4.4vw,56px);background:radial-gradient(120% 140% at 0% 0%,#1A1533 0%,#0B0B14 62%)}
+  .hero-art{background-image:url(../assets/banner.svg);background-repeat:no-repeat;background-size:auto 150%;background-position:88% 48%;position:relative;min-height:360px}
+  .hero-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0B0B14 0%,rgba(11,11,20,.55) 26%,rgba(11,11,20,0) 60%)}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.22em;color:#B9B6FF;text-transform:uppercase}
+  .hero h1{color:#F4F3FF;font-size:clamp(34px,5.2vw,58px);line-height:1.08;letter-spacing:-.02em;margin:14px 0 8px;font-weight:700}
+  .hero h1 span{display:block;font-size:clamp(18px,2.4vw,26px);font-weight:600;color:#C9C6FF;letter-spacing:.02em;margin-top:10px}
+  .hero p{color:#C9C9D4;max-width:46ch;font-size:14.5px;line-height:1.8;margin-top:10px}
+  .hero .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .chip{font-family:var(--mono);font-size:11.5px;color:#E4E2FF;background:rgba(255,255,255,.10);border:.5px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 11px}
+  .section{padding:64px 0 8px;scroll-margin-top:76px}
+  .sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+  .sec-num{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.18em}
+  .sec-head h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.015em;font-weight:680}
+  .sec-head .sub{color:var(--ink-2);font-size:13.5px;margin-left:auto}
+  .lede{color:var(--ink-2);max-width:70ch;margin:-6px 0 26px;font-size:14.5px}
+  .grid{display:grid;gap:18px}
+  .grid-3{grid-template-columns:repeat(3,1fr)}
+  .grid-2{grid-template-columns:repeat(2,1fr)}
+  .card{background:var(--card);border:.5px solid var(--hairline);border-radius:18px;padding:24px;box-shadow:0 4px 18px rgba(29,29,31,.035)}
+  .card h3{font-size:16.5px;font-weight:650;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .card p{font-size:13.5px;color:var(--ink-2);line-height:1.75}
+  .big{font-size:34px;font-weight:700;letter-spacing:-.03em;color:var(--accent);line-height:1.1}
+  .big small{font-size:13px;font-weight:500;color:var(--ink-3);letter-spacing:0;margin-left:6px}
+  .big .px{font-size:13px;font-weight:500;color:var(--ink-3);letter-spacing:0;margin-left:2px}
+  .table-wrap{overflow-x:auto;border:.5px solid var(--hairline);border-radius:16px;background:var(--card);box-shadow:0 4px 18px rgba(29,29,31,.03);margin:18px 0}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px}
+  th{text-align:left;font-weight:600;color:var(--ink-2);font-size:12px;letter-spacing:.04em;padding:13px 16px;border-bottom:.5px solid var(--hairline);background:color-mix(in srgb,var(--paper) 55%,transparent)}
+  td{padding:13px 16px;border-bottom:.5px solid var(--hairline);vertical-align:top;color:var(--ink)}
+  tr:last-child td{border-bottom:none}
+  td.muted{color:var(--ink-2)}
+  .table-wrap td code{white-space:nowrap}
+  .tag{display:inline-block;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;border-radius:999px;padding:2px 8px;margin-right:6px;border:.5px solid transparent;vertical-align:1px}
+  .tag.new{color:#2F6B3A;background:#2F6B3A12;border-color:#2F6B3A33}
+  .tag.improve{color:#5E5CE6;background:#5E5CE612;border-color:#5E5CE633}
+  .tag.perf{color:#8A6D1F;background:#C9A22714;border-color:#C9A22740}
+  .tag.fix{color:#B4382A;background:#B4382A10;border-color:#B4382A33}
+  .tag.sec{color:#7B3FA0;background:#7B3FA010;border-color:#7B3FA033}
+  .fig{margin:22px 0;background:var(--card);border:.5px solid var(--hairline);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+  .fig img{width:100%;display:block}
+  .fig figcaption{padding:13px 18px;font-size:12.5px;color:var(--ink-2);border-top:.5px solid var(--hairline);display:block;line-height:1.7}
+  .fig figcaption b{color:var(--ink);font-weight:600;margin-right:6px}
+  .figs{display:grid;gap:18px;grid-template-columns:1.08fr .92fr;align-items:start}
+  .figs .fig{margin:0}
+  .feature{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:center;padding:30px 0}
+  .feature.rev{grid-template-columns:.95fr 1.05fr}
+  .feature.align-start{align-items:start}
+  .feature .copy h3{font-size:clamp(20px,2.4vw,26px);letter-spacing:-.01em;margin-bottom:12px}
+  .feature .copy p{color:var(--ink-2);font-size:14px;margin-bottom:10px}
+  .feature .copy ul{color:var(--ink-2);font-size:13.5px;padding-left:18px;display:grid;gap:6px}
+  .feature .copy li::marker{color:var(--accent)}
+  .feature .fig{margin:0}
+  .params{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+  .param{background:var(--card);border:.5px solid var(--hairline);border-radius:12px;padding:12px}
+  .param b{display:block;font-family:var(--mono);font-size:17px;color:var(--accent);letter-spacing:-.02em}
+  .param span{font-size:11.5px;color:var(--ink-3)}
+  .callout{border-radius:16px;padding:18px 20px;font-size:13.5px;margin:18px 0;border:.5px solid var(--hairline);background:var(--card);display:flex;gap:14px}
+  .callout .ic{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:700;font-family:var(--mono);font-size:13px}
+  .callout.warn .ic{background:#C9A22718;color:#8A6D1F}
+  .callout.warn{border-color:#C9A22740}
+  .callout p{color:var(--ink-2);margin:0}
+  .callout b{color:var(--ink)}
+  .chart{background:var(--card);border:.5px solid var(--hairline);border-radius:18px;padding:24px;box-shadow:var(--shadow);margin:22px 0}
+  .chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+  .chart-head h3{font-size:15.5px}
+  .chart-head span{font-size:12px;color:var(--ink-3);font-family:var(--mono)}
+  .bars{display:grid;gap:16px}
+  .bar-row{display:grid;grid-template-columns:74px 1fr 1fr;gap:12px;align-items:center;font-size:12.5px}
+  .bar-row .z{font-family:var(--mono);color:var(--ink-2)}
+  .bar{height:26px;border-radius:7px;position:relative;background:var(--accent-soft);overflow:hidden}
+  .bar .fill{height:100%;border-radius:7px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-family:var(--mono);font-size:11.5px;color:#fff;white-space:nowrap}
+  .bar.before .fill{background:#C9C9D4}
+  .bar.after .fill{background:linear-gradient(90deg,#817DF2,#5E5CE6)}
+  .bar-labels{display:grid;grid-template-columns:74px 1fr 1fr;gap:12px;font-size:11px;color:var(--ink-3);font-family:var(--mono);margin-bottom:2px}
+  .bars .caption{font-size:11.5px;color:var(--ink-3);margin-top:4px}
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+  .stat{background:var(--card);border:.5px solid var(--hairline);border-radius:14px;padding:16px}
+  .stat b{display:block;font-size:24px;letter-spacing:-.02em;font-family:var(--mono);color:var(--ink)}
+  .stat span{font-size:11.5px;color:var(--ink-3)}
+  .fix-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .fix{background:var(--card);border:.5px solid var(--hairline);border-radius:16px;padding:20px}
+  .fix h3{font-size:15px;margin-bottom:6px}
+  .fix .sym{color:var(--ink-2);font-size:12.5px;margin-bottom:10px}
+  .fix dl{font-size:12.5px;color:var(--ink-2);display:grid;grid-template-columns:52px 1fr;gap:4px 8px;margin-top:8px}
+  .fix dt{color:var(--ink-3);font-family:var(--mono);font-size:11px;letter-spacing:.04em}
+  .fix dd{color:var(--ink-2)}
+  .fix.wide{grid-column:1/-1}
+  .timeline{display:grid;gap:14px;margin-top:20px}
+  .phase{display:grid;grid-template-columns:120px 1fr;gap:22px;background:var(--card);border:.5px solid var(--hairline);border-radius:18px;padding:24px}
+  .phase .ver{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.1em}
+  .phase .ver b{display:block;font-size:26px;color:var(--ink);letter-spacing:-.02em;margin-top:4px}
+  .phase h3{font-size:15px;margin-bottom:8px}
+  .phase ul{list-style:none;display:grid;gap:8px;font-size:13px;color:var(--ink-2)}
+  .phase li{position:relative;padding-left:20px}
+  .phase li::before{content:"→";position:absolute;left:0;top:0;color:var(--accent);font-family:var(--mono)}
+  .known{display:grid;gap:10px}
+  .known .row{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:start;background:var(--card);border:.5px solid var(--hairline);border-radius:14px;padding:15px 17px;font-size:13px}
+  .known .n{font-family:var(--mono);color:var(--ink-3);font-size:12px}
+  .known .row b{color:var(--ink)}
+  .known .state{font-family:var(--mono);font-size:10.5px;color:#8A6D1F;background:#C9A22714;border:.5px solid #C9A22740;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .commit-details{margin:18px 0;background:var(--card);border:.5px solid var(--hairline);border-radius:16px;padding:0 18px}
+  .commit-details summary{cursor:pointer;padding:16px 0;font-size:13px;color:var(--ink-2);list-style:none}
+  .commit-details summary::-webkit-details-marker{display:none}
+  .commit-details summary::before{content:"▸";margin-right:8px;color:var(--accent);font-family:var(--mono)}
+  .commit-details[open] summary::before{content:"▾"}
+  .commit-details summary:hover{color:var(--accent)}
+  .commit-details .table-wrap{margin:0 0 18px;box-shadow:none}
+  footer{border-top:.5px solid var(--hairline);margin-top:64px;padding-top:30px;color:var(--ink-3);font-size:12.5px}
+  .foot-top{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+  .foot-top img{width:150px}
+  .foot-links{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap}
+  .foot-links a{color:var(--ink-2)}
+  .foot-note{margin-top:18px;line-height:1.8}
+  .kbd{font-family:var(--mono);font-size:11px;background:var(--card);border:.5px solid var(--hairline);border-bottom-width:2px;border-radius:6px;padding:1px 6px}
+  @media (max-width:900px){
+    .grid-3,.stats-grid,.params{grid-template-columns:repeat(2,1fr)}
+    .figs,.feature,.feature.rev,.fix-grid{grid-template-columns:1fr}
+    .nav{display:none}
+    .hero{grid-template-columns:1fr}
+    .hero-art{display:none}
+    .phase{grid-template-columns:1fr}
+    .known .row{grid-template-columns:30px 1fr;gap:8px}
+    .known .state{grid-column:2}
+  }
+  @media (max-width:560px){.grid-3,.stats-grid,.params{grid-template-columns:1fr}.bar-row,.bar-labels{grid-template-columns:56px 1fr 1fr}main{padding:20px 16px 60px}
+    .topbar-inner{gap:10px;padding:10px 14px}.brand small{display:none}.theme-btn{white-space:nowrap;padding:0 9px}
+    .table-wrap{position:relative}
+    .table-wrap::after{content:"↔ 左右滑动查看完整表格";display:block;position:sticky;left:0;bottom:0;padding:6px 12px;font-size:11px;color:var(--ink-3);background:var(--card);border-top:.5px solid var(--hairline)}}
+  @media print{.topbar,.theme-btn,.nav{display:none}.card,.fig,.chart,.phase{box-shadow:none}body::before{display:none}.section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="https://github.com/Xiaodaocs/Interweaver" target="_blank" rel="noopener">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M26.8 37c-3.5 3.3-7 5.4-9.7 5.4-3.2 0-5.4-2.5-5.4-6.3 0-5.3 3.9-10 9.1-14.8M37.2 27c3.5-3.3 7-5.4 9.7-5.4 3.2 0 5.4 2.5 5.4 6.3 0 5.3-3.9 10-9.1 14.8" fill="none" stroke="#817DF2" stroke-width="4.6" stroke-linecap="round"/><path d="M10 32c0-9 8.6-17 18-17s18 8 18 17-8.6 17-18 17-18-8-18-17z" fill="none" stroke="#5E5CE6" stroke-width="4.6"/></svg>
+      <span>交织者 <small>Interweaver</small></span>
+    </a>
+    <span class="ver-pill">v0.8.8</span>
+    <nav class="nav">
+      <a href="#tldr">总览</a><a href="#new">新增</a><a href="#improve">改进</a><a href="#perf">性能</a><a href="#fix">修复</a><a href="#quality">质量</a><a href="#upgrade">升级</a><a href="#known">已知</a><a href="#future">未来</a><a href="#appendix">附录</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">◐ 深色</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">Release Notes · 2026.11.16</div>
+      <h1>v0.8.8<span>把工具收进指尖，把名字写进面板</span></h1>
+      <p>中键轮盘接替底部工具栏；每个参数都露出表达式里的名字；30 条谐波从 7fps 回到 51–60fps，平移不再让曲线变形。四个玄学 bug 与一个悄悄吃内存的缓存错误都找到了根因。</p>
+      <div class="meta">
+        <span class="chip">39 commits</span><span class="chip">46 files</span><span class="chip">+2,420 / −145</span><span class="chip">5 new tests</span><span class="chip">0 deps</span>
+      </div>
+    </div>
+    <div class="hero-art" role="img" aria-label="交织者网络图形"></div>
+  </section>
+
+  <section class="section" id="tldr">
+    <div class="sec-head"><span class="sec-num">01</span><h2>一眼看懂</h2><span class="sub">对比基线：Beta v0.8.7（2026-11-08）</span></div>
+    <p class="lede">0.8.7 的发布说明只有“新增滚木 / 修复大量已知问题”两行。这一版按提交、代码与验收记录逐条重写，下面是最值得先知道的十项变化。</p>
+
+    <div class="grid grid-3">
+      <div class="card"><h3><span class="tag new">新增</span>工具轮盘</h3><p>中键拖拽呼出，8 扇区 + 二级弧。松手落到悬停工具，中心死区保持、拖出外环取消。</p><div class="big" style="margin-top:12px">50<span class="px">px</span><small>呼出阈值 · 默认半径 150px</small></div></div>
+      <div class="card"><h3><span class="tag improve">改进</span>引用名上身</h3><p>属性面板每个中文名后面都写出表达式引用名，例如 <code>振幅 A（w1.A）</code>，不用再猜。</p><div class="big" style="margin-top:12px">A / λ / φ<small>正弦参数可直接手改</small></div></div>
+      <div class="card"><h3><span class="tag perf">性能</span>采样重写</h3><p>世界坐标锚定 + 曲率自适应，采样点从 3201 降到 329，普通缩放 7fps → 51–60fps。</p><div class="big" style="margin-top:12px">7 → 51–60<small>fps · 30 条谐波</small></div></div>
+    </div>
+
+    <div class="table-wrap" style="margin-top:22px">
+      <table>
+        <thead><tr><th>维度</th><th>v0.8.7</th><th>v0.8.8</th></tr></thead>
+        <tbody>
+          <tr><td><b>工具入口</b></td><td class="muted">底部固定工具栏</td><td>鼠标中键轮盘；设置内可切回工具栏（默认轮盘）</td></tr>
+          <tr><td><b>轮盘外观</b></td><td class="muted">——</td><td>玻璃质感 · 8 主扇区 · 浅紫高亮 · 半径可调 · 二级弧按需出现</td></tr>
+          <tr><td><b>函数生成器</b></td><td class="muted">生成通用“函数”实体</td><td>纯正弦/余弦自动识别为正弦波实体，直接拥有 A / λ / φ / 中心</td></tr>
+          <tr><td><b>属性面板</b></td><td class="muted">只显示中文属性名</td><td>中文名 + 表达式引用名（如 <code>振幅 A（w1.A）</code>）</td></tr>
+          <tr><td><b>曲线采样</b></td><td class="muted">视口左缘锚定、固定 2 点/像素</td><td>世界坐标锚定 + 曲率自适应细分，平移不再变形</td></tr>
+          <tr><td><b>关联视图</b></td><td class="muted">虚线只在操作时“跳”几帧</td><td>≈15fps 连续流动；关闭后仍保持静置零重绘</td></tr>
+          <tr><td><b>画布自适应</b></td><td class="muted">CSS 尺寸与 backing store 混用</td><td>CSS 像素 / 设备像素 / 相机 / 绘制变换四者一致</td></tr>
+          <tr><td><b>画布重绘</b></td><td class="muted">连续拖动、框选会冻结</td><td>单调版本号帧键 + 指针按住状态，实时跟手</td></tr>
+          <tr><td><b>教程入口</b></td><td class="muted">无</td><td>导航栏「教程」：50/50 打开两条 B 站教学视频</td></tr>
+          <tr><td><b>品牌与文档</b></td><td class="muted">无统一标识</td><td>Logo 套装、品牌页、README 重制、6 张界面截图 + 1 张引用名截图</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" id="new">
+    <div class="sec-head"><span class="sec-num">02</span><h2>新增</h2><span class="sub">工具轮盘 · 教程彩蛋 · 引用名 · 正弦识别</span></div>
+
+    <div class="feature">
+      <div class="copy">
+        <h3>2.1 工具轮盘 —— 把工具栏收进鼠标中键</h3>
+        <p>按住中键向外拖动呼出轮盘，松手落到指针悬停的工具上；停在中心死区保持当前工具，拖出外环取消。轮盘形态下底部工具栏隐藏，两种形态可在设置里随时切换。</p>
+        <ul>
+          <li>8 个主扇区：选择 / 点 / 线段 / 圆 / 画笔 / 角度 / 坐标系 / 函数</li>
+          <li>二级项直达：函数生成器、傅里叶变换、预设库、坐标系视图不再退回一级动作</li>
+          <li>玻璃底盘 + 浮出动画；标签字号二分自适应、按弦宽换行，超两行省略</li>
+        </ul>
+        <div class="params">
+          <div class="param"><b>50<span style="font-size:11px">px</span></b><span>呼出阈值</span></div>
+          <div class="param"><b>35<span style="font-size:11px">px</span></b><span>中心死区</span></div>
+          <div class="param"><b>160<span style="font-size:11px">px</span></b><span>二级触发</span></div>
+          <div class="param"><b>380<span style="font-size:11px">px</span></b><span>外环取消</span></div>
+        </div>
+        <p style="font-size:12.5px;color:var(--ink-3)">几何参数对齐 StarPie v2.0.0 配置实测值；半径可调时按 150px 基准等比缩放，二级半径比 1.55×。</p>
+      </div>
+      <figure class="fig">
+        <a href="../images/release-0.8.8/01-tool-wheel.png" target="_blank"><img src="../images/release-0.8.8/01-tool-wheel.png" alt="浅色主题工具轮盘"></a>
+        <figcaption><b>主轮盘</b>：玻璃底盘、浅紫高亮，中心实时显示松手结果。</figcaption>
+      </figure>
+    </div>
+
+    <div class="figs" style="margin-top:6px;grid-template-columns:1fr 1fr">
+      <figure class="fig"><a href="../images/release-0.8.8/02-tool-wheel-sub.png" target="_blank"><img src="../images/release-0.8.8/02-tool-wheel-sub.png" alt="二级弧"></a><figcaption><b>二级弧</b>：只画父扇区角度内的一段弧，不再套整圈；中心显示“傅里叶变换 / 二级”。</figcaption></figure>
+      <figure class="fig"><a href="../images/release-0.8.8/03-tool-wheel-dark.png" target="_blank"><img src="../images/release-0.8.8/03-tool-wheel-dark.png" alt="深色主题工具轮盘"></a><figcaption><b>深色主题</b>：同一套几何，另一套玻璃与描边；扇区、标签与中心文字随盘面缩放。<br><span style="color:var(--ink-3)">注：选中扇区的浅紫填充在深色主题下受已知样式问题影响，见「已知问题 07」。</span></figcaption></figure>
+    </div>
+    <figure class="fig" style="max-width:760px;margin:18px auto 0">
+      <a href="../images/release-0.8.8/04-wheel-settings.png" target="_blank"><img src="../images/release-0.8.8/04-wheel-settings.png" alt="工具轮盘设置"></a>
+      <figcaption><b>设置 → 操作 → 工具轮盘</b>：形式、高亮色、半径、8 个扇区映射集中一栏，可收起。</figcaption>
+    </figure>
+
+    <div class="callout"><div class="ic">i</div><p><b>关于“复刻 StarPie”的边界</b>：已复刻中键阈值呼出、中心死区、外环取消、8 主扇区、二级子环、正东 0° 顺时针语义、Esc/失焦取消与二级项真实执行。未复刻系统级/按应用配置、悬浮球与插件、多显示器物理坐标、扇区数 4/8/12 与主题皮肤 —— 这些属于宿主程序能力。</p></div>
+
+    <div class="feature rev" style="padding-top:44px">
+      <figure class="fig"><a href="../images/release-0.8.8/05-tutorial-nav.png" target="_blank"><img src="../images/release-0.8.8/05-tutorial-nav-detail.png" alt="导航栏教程按钮" style="max-width:340px;margin:26px auto;border-radius:8px"></a><figcaption><b>导航栏右侧</b>：「教程」与 ♫ / ◐ / ? 同组；悬停提示“产品使用教程”，点击查看完整界面。</figcaption></figure>
+      <div class="copy">
+        <h3>2.2 教程彩蛋 —— 50/50 的两条 B 站视频</h3>
+        <p>每次点击独立随机，用新标签页打开，避免把正在编辑的画布导航走；<code>noopener,noreferrer</code> 让外部页面拿不到本窗口引用。</p>
+        <ul>
+          <li>50% → B 站视频 <code>BV1GJ411x7h7</code></li>
+          <li>50% → B 站视频 <code>BV1NWktBfEjh</code></li>
+          <li>14 个 check：打桩 <code>Math.random</code> 到 0.1 / 0.9，逐字比对两条 URL 与打开方式</li>
+          <li>导航栏右侧功能键由 3 个更新为 4 个，其余布局断言未放宽</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="feature align-start" style="padding-top:44px">
+      <div class="copy">
+        <h3>2.3 属性面板显示“表达式引用名”</h3>
+        <p>每个属性的中文名后面跟一个弱化的引用名，直接告诉你<b>在表达式里该写什么</b>。引用名与表达式解析器使用同一套命名（实体 label + 参数键），没有第二套规则。</p>
+        <ul>
+          <li><code>振幅 A（w1.A）</code> / <code>交点 x（j2.ix）</code> / <code>频率（w1.freq）</code> / <code>位置 t（ep1.t）</code></li>
+          <li>实体 label 是自由文本，渲染前统一走 <code>escapeAttr</code></li>
+          <li>正弦 8/8 行、圆/线段/点/多边形 0 缺失；页面错误 0</li>
+        </ul>
+      </div>
+      <figure class="fig"><a href="../images/07-prefnames.png" target="_blank"><img src="../images/07-prefnames.png" alt="属性面板引用名" style="max-width:380px;margin:0 auto"></a><figcaption><b>属性面板</b>：线上点的 位置 t / x / y 都带上了可引用的名字。</figcaption></figure>
+    </div>
+
+    <div class="card" style="margin-top:30px">
+      <h3><span class="tag new">新增</span>2.4 函数生成器：纯正弦/余弦自动变成“正弦波实体”</h3>
+      <p style="margin-bottom:10px">新增 <code>app/src/waveFit.js</code>：在 <code>[-12, 12]</code> 取 600 个样本，由极值求中心与振幅、由向上过零点间距中位数求波长、由 <code>y(0)</code> 与 <code>y(λ/4)</code> 求相位；再用 200 个点逐点验证，最大偏差 ≤ <code>0.1% × max(1, A)</code> 才认定是正弦。是正弦 → 转为正弦波实体（与预设库完全同构，A / λ / φ / 中心可直接手改）；不是 → 保持普通函数实体。这样 <code>y=x²</code>、<code>y=1/x</code>、<code>y=sin(x)+0.2sin(3x)</code> 都不会被误判。</p>
+    </div>
+  </section>
+
+  <section class="section" id="improve">
+    <div class="sec-head"><span class="sec-num">03</span><h2>改进</h2><span class="sub">画布自适应 · 关联虚线 · 设置 · 关于页 · 品牌与周边</span></div>
+    <p class="lede">除了可见的新功能，这一版把画布、设置、关于页与项目物料一起补齐；关联虚线的根因与验收细节见 §05 修复。</p>
+    <div class="grid grid-3">
+      <div class="card"><h3><span class="tag improve">改进</span>画布自适应</h3><p>CSS 像素、设备像素、相机与绘制变换四者一致；监听 DPR 变化与每帧 backing store 自检，跨不同 DPI 显示器移动窗口也保持清晰。</p></div>
+      <div class="card"><h3><span class="tag improve">改进</span>关联虚线持续流动</h3><p>连接视图开启且存在丝线时，按约 15fps 的动画刻度重绘；关闭后回到静置零重绘，不为动画牺牲性能。</p></div>
+      <div class="card"><h3><span class="tag improve">改进</span>设置页折叠栏</h3><p>「工具轮盘」从「操作」的平铺项收成独立一栏，可收起/展开；8 个扇区各一个下拉，一键恢复默认位置。</p></div>
+      <div class="card"><h3><span class="tag improve">改进</span>关于页更稳</h3><p>GitHub 不可达时总超时从 2000ms 压到 800ms；取不到 releases 时也渲染说明与当前版本，离线不再空白。</p></div>
+      <div class="card"><h3><span class="tag improve">改进</span>品牌与文档</h3><p>Logo 五件套、品牌规范页、各页 favicon 与登录页品牌标记；README 重制，6 张界面截图 + 1 张引用名截图。</p></div>
+      <div class="card"><h3><span class="tag improve">改进</span>宣传与配乐</h3><p>158 秒主旨宣传片、Remotion 124BPM 重制版，以及 A1–A3 / B1–B3 六版配乐；分析与终检记录随 <code>promo/</code> 留档。</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="perf">
+    <div class="sec-head"><span class="sec-num">04</span><h2>性能 · Issue #10</h2><span class="sub">世界坐标自适应采样 · 正弦参数提升</span></div>
+    <p class="lede">旧实现固定 2 点/屏幕像素、网格锚在视口左缘：每条波约 3201 个采样点，30 条波每帧画 78ms；平移时网格相位整体滑动，同一个峰落在不同采样位置，折线形状肉眼可见地变化。</p>
+
+    <div class="feature" style="padding-top:6px">
+      <div class="copy">
+        <h3>把“固定间隔”换成“世界坐标 + 曲率”</h3>
+        <ul>
+          <li>基准网格最多 512 段覆盖可视范围，锚定世界原点（<code>x = k · step</code>），再按屏幕偏差自适应细分</li>
+          <li>平移只改变“哪些采样点可见”，折线本身不变</li>
+          <li>CPU 剖析发现 56.8% 花在 <code>getVal()</code> 的模板字符串 + Map 查找；正弦参数改为在 <code>draw()</code> 里只读一次，闭包做纯算术</li>
+          <li>容差坚持 0.35px：放宽到 0.75px 虽多 4–7fps，但会削弱高频波包络带判定，正确性优先</li>
+        </ul>
+      </div>
+      <div class="chart" style="margin:0">
+        <div class="chart-head"><h3>30 条谐波 · 强制逐帧重绘</h3><span>a989811 · fps</span></div>
+        <div class="bar-labels"><span>缩放</span><span>0.8.7</span><span>0.8.8</span></div>
+        <div class="bars">
+          <div class="bar-row"><span class="z">z=40</span><div class="bar before"><div class="fill" style="width:12%">7</div></div><div class="bar after"><div class="fill" style="width:100%">60</div></div></div>
+          <div class="bar-row"><span class="z">z=12</span><div class="bar before"><div class="fill" style="width:12%">7</div></div><div class="bar after"><div class="fill" style="width:100%">60</div></div></div>
+          <div class="bar-row"><span class="z">z=6</span><div class="bar before"><div class="fill" style="width:12%">7</div></div><div class="bar after"><div class="fill" style="width:85%">51</div></div></div>
+        </div>
+        <p class="caption">headless 软件渲染。单帧绘制 2.6ms → 0.128 / 0.143 / 0.212ms；采样点 3201 → 329 / 607 / 665。<br>c83fa52 复测同一负载 z=40/12/6 为 56/55/42fps（不同时点），z=2 18→29、z=1.2 6→19。</p>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat"><b>99.5–100%</b><span>平移前后世界采样点重合率（z=40/6/2）</span></div>
+      <div class="stat"><b>+56.8%</b><span>剖析中 getVal 占用的时间，已从采样内层移出</span></div>
+      <div class="stat"><b>18 → 29</b><span>z=2 帧率 · 参数提升后</span></div>
+      <div class="stat"><b>6 → 19</b><span>z=1.2 帧率 · 参数提升后</span></div>
+    </div>
+
+    <div class="callout warn"><div class="ic">!</div><p><b>没做到的部分也要写清楚</b>：最小缩放区间（z≤2）内，30 条谐波目前为 29fps（z=2）与 19fps（z=1.2），尚未达到 Issue #10 的 60fps 目标，Issue 保持打开。下一步是 <code>buildColumns</code>、<code>sampleCurve</code> 与“相机移动期间低精度缓存槽”（当前移动时会绕过缓存、每帧重新采样）。本版不声称该目标已达成。</p></div>
+  </section>
+
+  <section class="section" id="fix">
+    <div class="sec-head"><span class="sec-num">05</span><h2>修复</h2><span class="sub">五个根因明确的 bug + 一处安全加固</span></div>
+    <p class="lede">前四个问题有一个共同点：都来自“脏了才画”的帧键没有覆盖某类真实变化；第五个来自曲线缓存的预算漏算。修法都不是加大重绘频率，而是把变化/成本算准。</p>
+
+    <div class="fix-grid">
+      <div class="fix">
+        <h3><span class="tag fix">修复</span>拖动实体要松手才动</h3>
+        <div class="sym">拖动 / 框选 / 滑杆只画一帧</div>
+        <dl>
+          <dt>根因</dt><dd>帧键用 <code>st.dirty</code> 布尔值；hover 取错字段；拖动/框选直接改参数不发 emit。</dd>
+          <dt>修复</dt><dd><code>emit()</code> 自增 <code>st.version</code> 并入帧键；加入指针按住与框选矩形；hover 统一 String。</dd>
+          <dt>验收</dt><dd>拖拽、框选、滑杆、悬停实时跟随；E2E 264 条全过。</dd>
+        </dl>
+      </div>
+      <div class="fix">
+        <h3><span class="tag fix">修复</span>轮盘二级面板狂闪</h3>
+        <div class="sym">鼠标每动一下就重建整个 SVG</div>
+        <dl>
+          <dt>根因</dt><dd>每次 pointermove 重建 <code>svg.innerHTML</code>，二级面板的 120ms 入场动画被反复重播。</dd>
+          <dt>修复</dt><dd>选中项签名不变就跳过重绘；移除入场动画；暴露 <code>paints</code> 计数。</dd>
+          <dt>验收</dt><dd>同一子项移动 12 次重绘 21→21；跨子项才 21→22。</dd>
+        </dl>
+      </div>
+      <div class="fix">
+        <h3><span class="tag fix">修复</span>关联虚线静止不动</h3>
+        <div class="sym">只有操作对象时才“跳”几帧</div>
+        <dl>
+          <dt>根因</dt><dd>虚线相位来自 <code>performance.now()</code>，但帧键只覆盖变量动画与观测器轨迹。</dd>
+          <dt>修复</dt><dd>连接动画 66ms 刻度并入帧键 → 约 15fps；<code>connOn</code> 入外观标志；关闭后仍零重绘。</dd>
+          <dt>验收</dt><dd>0.7s 内 +10 帧、10 个相位 -134.06→-149.65；关闭后 0 帧、0 次写入。</dd>
+        </dl>
+      </div>
+      <div class="fix">
+        <h3><span class="tag fix">修复</span>画布 resize 模糊 / 快照丢失</h3>
+        <div class="sym">跨 DPI 屏错位；成就导出再导入丢图</div>
+        <dl>
+          <dt>根因</dt><dd>CSS 尺寸与 backing store 混用，绘制未按 DPR 设变换；导出未带 shot。</dd>
+          <dt>修复</dt><dd>四者统一、按需重设、监听 DPR；导出带 JPEG 快照，导入保留最早时间并回填。</dd>
+          <dt>安全</dt><dd><span class="tag sec">安全</span><code>safeShot()</code> 只接受 JPEG data URL，拒绝 SVG/HTML/外部地址。</dd>
+        </dl>
+      </div>
+      <div class="fix wide">
+        <h3><span class="tag fix">修复</span>预设库波形静置时内存持续上涨</h3>
+        <div class="sym">RSS 667MB → 999MB；约 1GB / 120s（≈140KB/帧 @60fps）</div>
+        <dl>
+          <dt>根因</dt><dd>曲线缓存的预算只按 <code>pts.length</code> 记账，却漏算 <code>columns</code>（最多 1400 项）与 <code>path</code>（Path2D）→ 实际约 300KB/条只记 2801；超限时又整体 <code>clear()</code>，缓存等于不存在，每帧重新采样并分配。</dd>
+          <dt>修复</dt><dd>成本 = pts + columns + (path ? 1500 : 0)，上限 90,000 成本 / 120 条，按插入顺序逐条淘汰；移除屏幕 Path2D 缓存；<code>drawSampled</code> 内联 <code>cam.w2s</code> 公式避免每点新建数组。</dd>
+          <dt>验证</dt><dd>静置时不再每帧重新采样与分配；新增 <code>curveCacheStats()</code> 便于排查。</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="fig" style="margin-top:22px">
+      <a href="../images/release-0.8.8/06-conn-thread.png" target="_blank"><img src="../images/release-0.8.8/06-conn-thread.png" alt="关联视图流动虚线"></a>
+      <figcaption><b>关联视图</b>：变量 a → 正弦波 A 的丝线持续流动；关掉连接视图后回到静置零重绘，不为动画牺牲性能。</figcaption>
+    </div>
+  </section>
+
+  <section class="section" id="quality">
+    <div class="sec-head"><span class="sec-num">06</span><h2>质量与测试</h2><span class="sub">5 个新增脚本（3 个挂链）· 18 个测试文件改动</span></div>
+    <div class="stats-grid">
+      <div class="stat"><b>158 / 0</b><span>核心 · 通过 / 失败</span></div>
+      <div class="stat"><b>264 / 0</b><span>E2E · 通过 / 失败</span></div>
+      <div class="stat"><b>65 / 0</b><span>布局 · 通过 / 失败</span></div>
+      <div class="stat"><b>15 / 0</b><span>视觉 · 通过 / 失败</span></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>新增脚本</th><th>状态</th><th>覆盖内容</th></tr></thead>
+        <tbody>
+          <tr><td><code>check-tool-wheel.mjs</code></td><td><code>verify:raw</code></td><td>默认形态、阈值 50px、死区 35px、外环 380px、二级按需弧段、二级直达、自定义、折叠栏、零页面错误（11+1 组断言）</td></tr>
+          <tr><td><code>check-tutorial-easter.mjs</code></td><td><code>verify:raw</code></td><td>按钮位置/文案/悬停文本、两条 URL 逐字比对、<code>_blank</code>、<code>noopener,noreferrer</code>（14 个 check）</td></tr>
+          <tr><td><code>check-conn-dash-anim.mjs</code></td><td><code>verify:raw</code></td><td>帧计数持续增长、<code>lineDashOffset</code> 多相位单调推进、关闭后零重绘/零写入（9 个 check）</td></tr>
+          <tr><td><code>check-canvas-responsive.mjs</code></td><td>独立脚本</td><td>三组视口与 DPR 下 CSS 尺寸、backing store、相机、像素位置一致（9 个 check）</td></tr>
+          <tr><td><code>test-achievement-shot.mjs</code></td><td>独立脚本（本轮实跑通过）</td><td>成就快照导出/导入保留与安全校验</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lede" style="margin-top:4px">性能 7/0、轮盘 11+1 组断言（本轮单独实跑 0 失败）、彩蛋 14 个 check、关联虚线 9 个 check 全部通过；<code>verify:raw</code> 从 75 个脚本增加到 78 个。类契约死规则 27 ≤ 基线 29、失灵类 0。两个独立脚本未挂统一链，需单独运行。唯一红点是 2 条 <code>check-personalize</code> 主题横扫旧断言 —— 改动前就存在，与本版无关。</p>
+  </section>
+
+  <section class="section" id="upgrade">
+    <div class="sec-head"><span class="sec-num">07</span><h2>兼容与升级</h2><span class="sub">默认形态有变 · 数据无需迁移</span></div>
+    <div class="grid grid-2">
+      <div class="card"><h3>默认交互有变化</h3><p>工具形态默认从“底部工具栏”改为“轮盘”。不习惯的话：<b>设置 → 操作 → 工具形式 → 底部工具栏</b>。轮盘形态下工具栏隐藏，但所有工具行为与工具栏完全一致（同一实现）。新增 4 个设置键：<code>toolMode</code>、<code>wheelAccent</code>、<code>wheelRadius</code>、<code>wheelLayout</code>。</p></div>
+      <div class="card"><h3>数据与依赖</h3><p>场景 JSON、自动草稿、账号与云端场景结构未变，升级无需迁移；仍然 <b>0 运行时依赖</b>，只需 Node.js；前端 5188 / 后端 5189 的端口约定不变。旧成就记录没有快照也能正常读取。</p></div>
+    </div>
+    <div class="callout warn"><div class="ic">!</div><p><b>发布前请记得</b>：0.8.7 的 Windows 包是 <code>Interweaver_v0.8.7_win.zip</code>；0.8.8 需要按同一流程重新打包，并把 README 徽章从 0.8.7 同步到 0.8.8（<code>VERSION</code> 已是 0.8.8）。<b>打 tag 之前先改 VERSION</b>：v0.8.7 的 tag 树里 <code>VERSION</code> 仍是 <code>0.8.6</code>，0.8.7 是发布后才写入的 —— 因此 0.8.7 安装包的关于页会显示 0.8.6。关于页从 GitHub Releases 读取日志并按纯文本渲染，图片不显示、表格会退化为文本 —— 图片版适合在 GitHub 发布页或仓库阅读；直接粘贴为 Release 正文时，记得把图片相对路径换成 <code>raw.githubusercontent.com</code> 绝对地址。</p></div>
+  </section>
+
+  <section class="section" id="known">
+    <div class="sec-head"><span class="sec-num">08</span><h2>已知问题</h2><span class="sub">没做完的事也写在发布说明里</span></div>
+    <div class="known">
+      <div class="row"><span class="n">01</span><div><b>Issue #10 的最小缩放 60fps 目标未达成</b><br><span class="muted">30 条谐波在 z=2 约 29fps、z=1.2 约 19fps；已定位下一批优化点，Issue 保持打开。</span></div><span class="state">OPEN</span></div>
+      <div class="row"><span class="n">02</span><div><b>Issue #11 尚未关闭</b><br><span class="muted">功能已实现并验收；还差 PR、截图归档与“复刻/改动/未复刻”清单的正式交付。</span></div><span class="state">OPEN</span></div>
+      <div class="row"><span class="n">03</span><div><b>2 条 check-personalize 主题横扫断言失败</b><br><span class="muted">改动前即存在，重复出现在多次全量验证中，与本版无因果关系。</span></div><span class="state">PRE-EXISTING</span></div>
+      <div class="row"><span class="n">04</span><div><b>README 徽章仍为 0.8.7</b><br><span class="muted">VERSION 已是 0.8.8；发布 0.8.8 包前需同步。</span></div><span class="state">TODO</span></div>
+      <div class="row"><span class="n">05</span><div><b>两个新增脚本未挂进统一链</b><br><span class="muted"><code>check-canvas-responsive</code> 与 <code>test-achievement-shot</code> 需单独运行，尚未加入 <code>verify:raw</code>。</span></div><span class="state">TODO</span></div>
+      <div class="row"><span class="n">06</span><div><b>关于页无法显示图片/表格</b><br><span class="muted">设计如此（安全与纯文本渲染）；图片版请看发布页或仓库。</span></div><span class="state">BY DESIGN</span></div>
+      <div class="row"><span class="n">07</span><div><b>深色主题下轮盘选中扇区缺少浅紫填充</b><br><span class="muted">根因已定位：<code>:root[data-theme="dark"] .twSec</code>（0,3,0）覆盖 <code>.twSec.on</code>（0,2,0），选中与未选中 computed fill 相同、只剩 drop-shadow；03 截图如实记录现状，修复待下一版。</span></div><span class="state">OPEN</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="future">
+    <div class="sec-head"><span class="sec-num">09</span><h2>未来计划</h2><span class="sub">路线依据：Roadmap P1–P20 · Issue #10 / #11 · 0.8.7 发布说明</span></div>
+    <div class="timeline">
+      <div class="phase">
+        <div class="ver">近期<b>0.8.9</b></div>
+        <div>
+          <h3>收尾与发布</h3>
+          <ul>
+            <li><b>#10 收尾</b>：继续优化 buildColumns / sampleCurve，增加“相机移动期间低精度缓存槽”，目标 z≤2 达标后关闭 Issue</li>
+            <li><b>#11 收尾</b>：提交 PR、归档截图与“复刻/改动/未复刻”清单</li>
+            <li><b>发布卫生</b>：README 徽章同步 0.8.8、重新打包 Windows 包、Release 正文使用本日志</li>
+            <li><b>历史红点</b>：排查 2 条 check-personalize 主题横扫断言</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="ver">中期<b>0.9.x</b></div>
+        <div>
+          <h3>分享 · 引导 · 时间轴</h3>
+          <ul>
+            <li><b>分享与导出（P15 剩余）</b>：只读分享链接（打开即看动态场景）、PNG / SVG 导出</li>
+            <li><b>新手引导（P16）</b>：三步首教、情境提示气泡、3 个引导模板场景</li>
+            <li><b>时间轴与动画（P18）</b>：动画速度曲线/循环模式、t 时间变量、一键录制 GIF/MP4</li>
+            <li><b>触屏与平板（P19）</b>：双指/长按手势、触控工具栏、iPad 横屏布局 —— 呼应 0.8.7 提到的“手机版”</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="ver">长期<b>1.0</b></div>
+        <div>
+          <h3>性能 · 社区 · 学科</h3>
+          <ul>
+            <li><b>渲染升级（P17）</b>：渲染器抽象层、按需 WebGL、视口裁剪/实例化；目标 5000 实体 + 200 绑定拖动 55fps+</li>
+            <li><b>社区与赛季（P20）</b>：作品画廊、每周“交织挑战”、成就模式运营管线</li>
+            <li><b>学科扩展</b>：从数学扩展到物理/化学等理科</li>
+            <li><b>形态扩展</b>：PWA / 桌面壳、本地 + 云端混合存储</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <p style="text-align:center;color:var(--ink-2);margin-top:24px;font-size:13.5px"><b>不变的原则：看得见、动得了、连得上。功能可以加，这三件事不妥协。</b></p>
+  </section>
+
+  <section class="section" id="appendix">
+    <div class="sec-head"><span class="sec-num">10</span><h2>附录</h2><span class="sub">提交清单 · 数据口径 · 参考链接</span></div>
+    <details class="commit-details">
+      <summary>展开 39 次提交（按主题）</summary>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>主题</th><th>提交</th></tr></thead>
+          <tbody>
+            <tr><td>工具轮盘（#11）</td><td><code>0f9f493</code> <code>7c80c5f</code> <code>dc4bdaa</code> <code>5a3a3e5</code> <code>a3bfd1e</code> <code>db15508</code> <code>61d5f22</code> <code>a84d01f</code> <code>0878541</code> <code>6914e51</code></td></tr>
+            <tr><td>教程彩蛋</td><td><code>0924780</code> <code>51eaf07</code> <code>d07f0f8</code></td></tr>
+            <tr><td>属性引用名</td><td><code>7d67142</code> <code>586e107</code></td></tr>
+            <tr><td>性能（#10）</td><td><code>a989811</code> <code>c83fa52</code> <code>5049714</code></td></tr>
+            <tr><td>画布重绘与响应式</td><td><code>86278ad</code> <code>84e960c</code></td></tr>
+            <tr><td>关联虚线</td><td><code>43079bd</code> <code>1ee060d</code> <code>8297885</code></td></tr>
+            <tr><td>函数生成器正弦识别 / 关于页 / 品牌文档</td><td><code>2493687</code> <code>12bee79</code> <code>9f48f3b</code> <code>4ba2c86</code> <code>1ae1c27</code> <code>8f065cc</code></td></tr>
+            <tr><td>版本号</td><td><code>fd4e6c9</code></td></tr>
+            <tr><td>宣传片与配乐</td><td><code>61aa441</code> <code>261dcf5</code> <code>a3fcb15</code> <code>50f1db0</code> <code>3465f0d</code> <code>134a938</code> <code>4e19859</code> <code>fc4a168</code> <code>38d7e62</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+    <div class="callout"><div class="ic">i</div><p><b>数据口径</b>：提交 <b>39</b>（含 1 个合并提交），其中 <b>24 次</b>触及 <code>app/</code>；应用文件 <b>46</b> 个、<b>+2,420 / −145</b> 行。性能数据来自提交信息与 <code>app/VERIFICATION.md</code>，环境为 headless 软件渲染；测试结果为 <code>npm run verify</code> 全量链最后一次运行，轮盘脚本本轮单独实跑 0 失败。版本号说明：v0.8.7 的 tag 树内 <code>VERSION</code> 为 <code>0.8.6</code>，0.8.7 在发布后才写入；本日志以 GitHub Release 的版本号为准。</p></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>内容</th><th>地址</th></tr></thead>
+        <tbody>
+          <tr><td>GitHub Release v0.8.7</td><td><a href="https://github.com/Xiaodaocs/Interweaver/releases/tag/v0.8.7" target="_blank" rel="noopener">releases/tag/v0.8.7</a></td></tr>
+          <tr><td>Issue #10 渲染优化</td><td><a href="https://github.com/Xiaodaocs/Interweaver/issues/10" target="_blank" rel="noopener">issues/10</a></td></tr>
+          <tr><td>Issue #11 工具轮盘</td><td><a href="https://github.com/Xiaodaocs/Interweaver/issues/11" target="_blank" rel="noopener">issues/11</a></td></tr>
+          <tr><td>实施路线图 P1–P20</td><td><a href="../05-实施路线图-P1至P20.md">docs/05-实施路线图-P1至P20.md</a></td></tr>
+          <tr><td>验证记录</td><td><a href="../../app/VERIFICATION.md">app/VERIFICATION.md</a></td></tr>
+          <tr><td>Markdown 版</td><td><a href="./v0.8.8.md">v0.8.8.md</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <div class="foot-top">
+      <img src="../assets/banner.svg" alt="Interweaver" style="width:170px;border-radius:8px">
+      <div class="foot-links">
+        <a href="https://github.com/Xiaodaocs/Interweaver/releases/tag/v0.8.7" target="_blank" rel="noopener">v0.8.7 Release</a>
+        <a href="https://github.com/Xiaodaocs/Interweaver/issues/10" target="_blank" rel="noopener">Issue #10</a>
+        <a href="https://github.com/Xiaodaocs/Interweaver/issues/11" target="_blank" rel="noopener">Issue #11</a>
+        <a href="./v0.8.8.md">Markdown 版</a>
+      </div>
+    </div>
+    <p class="foot-note">
+      数据口径：提交 <b>39</b>（含 1 个合并提交），应用文件 <b>46</b> 个、<b>+2,420 / −145</b> 行，统计范围 <code>app/</code>；
+      性能数据来自提交信息与 <code>app/VERIFICATION.md</code>，环境为 headless 软件渲染；测试结果为 <code>npm run verify</code> 全量链最后一次运行。
+      <br>截图来自真实运行的应用（1600×1000 视口 · 1.5x 像素密度）；更新日志由真实提交、代码与验收记录整理。
+    </p>
+  </footer>
+</main>
+
+<script>
+  const root = document.documentElement;
+  const btn = document.getElementById('themeBtn');
+  const saved = localStorage.getItem('iw-release-theme');
+  if (saved === 'dark') { root.dataset.theme = 'dark'; btn.textContent = '☀ 浅色'; }
+  btn.addEventListener('click', () => {
+    const dark = root.dataset.theme === 'dark';
+    root.dataset.theme = dark ? 'light' : 'dark';
+    btn.textContent = dark ? '◐ 深色' : '☀ 浅色';
+    try { localStorage.setItem('iw-release-theme', dark ? 'light' : 'dark'); } catch (e) {}
+  });
+</script>
+</body>
+</html>
