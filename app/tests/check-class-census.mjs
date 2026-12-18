@@ -175,6 +175,9 @@ await page.evaluate(() => {
   window.__IW.renderOnce();
 });
 await wait(300);
+// ★ issue #11：坐标系三工具菜单靠点工具栏按钮打开；默认轮盘形态下工具栏隐藏 → 先切回工具栏形态
+await page.evaluate(() => window.__IW.setToolMode('bar'));
+await wait(100);
 await page.click('#toolbar button[data-tool="coordsys"]').catch(() => {});
 await wait(350);
 await harvest('坐标系三工具菜单');
@@ -186,6 +189,36 @@ await wait(450);
 await harvest('坐标系管理面板');
 await page.evaluate(() => { const b = document.getElementById('csPanelClose'); if (b) b.click(); }).catch(() => {});
 await wait(300);
+
+// ★ issue #11：工具栏默认改成轮盘形态 —— 轮盘的扇区/图标/标签/二级环/空位全是**呼出时才动态生成**的，
+//   普查必须真的按住中键拖一次，否则 .tw* 会被误判成死规则（与上面坐标系面板同一做法：真的走一遍界面）。
+//   顺带覆盖三种形态：主环 / 二级环 / 取消态；并把某个扇区留空以覆盖 .twEmpty（用户把扇区删空时才出现）。
+//   注意：上一段为点坐标系按钮刚切到工具栏形态 → 这里必须先切回轮盘形态，中键手势才会生效。
+await page.evaluate(() => window.__IW.setToolMode('wheel'));
+await wait(100);
+await page.evaluate(async () => {
+  const m = await import('/src/settings.js');
+  m.setSetting('wheelLayout', JSON.stringify(['select', 'point', 'segment', 'circle', 'freehand', 'angle', 'coordsys', '']));
+});
+await wait(220);
+await page.mouse.move(760, 470);
+await page.mouse.down({ button: 'middle' });
+await page.mouse.move(760 + 100, 470, { steps: 6 });       // 正东 100px（> StarPie 拖拽阈值 50）→ 主环 + 空位
+await wait(280);
+await harvest('工具轮盘(主环/空位)');
+await page.mouse.move(760, 470 - 200, { steps: 6 });      // 正北 200px（> 二级触发 160）→ 二级弧
+await wait(280);
+await harvest('工具轮盘(二级环)');
+await page.mouse.move(760 + 300, 470 + 300, { steps: 6 }); // 半径≈424 > 取消距离 380 → 取消态（.cancel）
+await wait(280);
+await harvest('工具轮盘(取消态)');
+await page.mouse.up({ button: 'middle' });
+await wait(200);
+await page.evaluate(async () => {
+  const m = await import('/src/settings.js');
+  m.setSetting('wheelLayout', '');                        // 复原默认布局，别污染后面的断言
+});
+await wait(180);
 
 // ★ 约束面板（左上操作面板）里的参照列表也用了新类（.wizList）→ 必须真的打开它采集，
 //   否则会被误判为死规则（与上面坐标系面板同一做法）。
@@ -302,7 +335,10 @@ const UNCOVERED = ['setNavDot', 'justChanged', 'slRow', 'slName', 'slDel', 'slBo
   'done', 'switch', 'pbound', 'punbind', 'pname', 'pval', 'pv', 'probeCard', 'propHead', 'propRel', 'propRow',
   'ctxArrow', 'ctxGroup', 'ctxSub', 'ctxSubBtn', 'winMin', 'alias', 'aliasTag', 'lit', 'pending', 'danger',
   'actBtn', 'smRel2', 'pan', 'panning',
-  'adHint', 'adHintText', 'out', 'pend', 'lowzoom', 'dragging'];   // pend = 右侧面板的待补前置行（条件性）   // 未点亮卡与瞬态类
+  'adHint', 'adHintText', 'out', 'pend', 'lowzoom', 'dragging',
+  'adNoShot'   // 成就详情弹窗里的「当时没留下画面」提示：只在『已解锁但没有截图』时出现（真条件性界面 ✓）；
+               // 由 src/achievementDetail.js 的模板字符串写入，普查只扫静态 HTML ⇒ 需据实登记 ✓
+];   // pend = 右侧面板的待补前置行（条件性）   // 未点亮卡与瞬态类
 
 console.log(`\n运行时见到 ${seen.size} 类 | CSS 定义 ${defined.size} 类`);
 console.log('A 失灵类(非白名单) =', missingNotWhitelisted.length, missingNotWhitelisted.join(', ') || '（无）');

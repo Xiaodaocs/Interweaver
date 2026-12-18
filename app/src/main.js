@@ -16,6 +16,8 @@ import { armSfx, playSfx, setSfxEnabled, sfxEnabled } from './sfx.js';
 import { getSetting, setSetting, onSettingChange, bindStorageSync, adoptRemote } from './settings.js';
 import { deserializeScene } from './scenes/schema.js';
 import { createCoordsysUI } from './coordsysUI.js';
+// ★ issue #11「工具轮盘」：中键拖拽轮盘（默认形态；设置 →「操作」可切回底部工具栏）
+import { installToolWheel, applyToolMode, wheelDebug } from './wheel.js';
 import { downloadScene, pickSceneFile, newScene, saveDraft, readDraft, readDraftDetailed, clearDraft, FILE_EXT, lastDraftStatus, adoptRemoteDraft, sceneToText } from './sceneFile.js';
 import { captureShot, shotsEnabled, setShotsEnabled } from './achievements/shot.js';
 import { openStarMap } from './starmap.js';
@@ -198,18 +200,9 @@ function makeCalculus(kind, entId) {
   // ★ issue #1：右键任何曲线 → 傅里叶变换 → **转换为多个波** ✓
   //   （与界面里的合成波共用同一份 FFT 与同一套取样 ✓ 单一事实来源 ✓）
   if (kind === 'fourier') {
-    // 右键路径**按需创建** ✓（fx 选项卡那条也走 if (!fwUI) 守卫 ✓ 所以运行时永远只有一份实例 ✓
-    //   代价是创建参数写了两处 ✗ —— 若以后要加参数，记得两处一起改 ✓ 我在此如实标注）
-    if (!fwUI) {
-      fwUI = createFourierUI({
-        st, S, cam, REGISTRY,
-        hooks: {
-          hint,
-          redraw: () => { try { const f = window.__IW && window.__IW.renderOnce; if (typeof f === 'function') f(); } catch { /* 重绘交给 emit ✓ */ } },
-          armPlace: () => { tools.setTool('fourierplace'); },
-        },
-      });
-    }
+    // ★ issue #11：创建实例的逻辑统一到 ensureFourierUI()（函数声明会提升，所以这里可以先引用）——
+    //   此前这一处与 fx 选项卡那处各写了一份创建参数（注释里也承认"两处要一起改"），现已消除重复。
+    ensureFourierUI();
     const r = fwUI.toWaves(entId, 6);
     if (!r.ok) { hint('⚠ 这条曲线没法转换为波：' + (r.reason || '未知原因')); return; }
     st.selection = new Set(r.created.map((e) => e.id));
@@ -302,7 +295,75 @@ const fxDock = createFxDock(st, {
   onClosed: () => { tools.setTool('select'); },
 });
 
+// ★ issue #11：安装工具轮盘。中键按住拖动超过阈值出轮盘，松开落到悬停工具；
+//   默认轮盘形态（底部工具栏隐藏），设置「操作 → 工具形式」可切回工具栏。
+installToolWheel({ currentTool: () => st.tool });
+window.__IW.wheel = { debug: wheelDebug, applyMode: applyToolMode };
+// 测试/调试：显式切换工具形态（轮盘 ↔ 底部工具栏）。产品里这个开关在设置 →「操作 → 工具形式」。
+window.__IW.setToolMode = (m) => { setSetting('toolMode', m === 'bar' ? 'bar' : 'wheel'); applyToolMode(); };
+// 测试/调试：编程式切换当前工具（不依赖工具栏按钮可见性）
+window.__IW.setTool = (t) => tools.setTool(t);
+
 S.on(st, (kind) => { if (kind === 'structure' || kind === 'selection') panel.render(); });
+
+// ---------- 函数工具的「直连入口」（issue #11 ②）----------
+// 之前只有"点 ƒx 按钮 → 弹选项卡 → 再点一项"这一条路；轮盘的二级项如果还点 ƒx 按钮，
+// 就会再弹一次选项卡（用户实测：选「函数→函数生成器」后底下依旧出现选择框）。
+// 现在把两件事各做成**唯一实现**：工具栏按钮、轮盘二级项、右键菜单共用，避免逻辑分叉。
+function ensureFourierUI() {
+  if (fwUI) return fwUI;
+  fwUI = createFourierUI({
+    st, S, cam, REGISTRY,
+    hooks: {
+      hint,
+      // ⚠️ 这里原来写 `redraw: () => redrawAll()` ✗ —— 实测报 **redrawAll is not defined** ✗
+      //   （它不在这个作用域里 ✓ 而且这个异常会从 placeAt 里抛出去 ✗ 把后面的 setTool 也带死 ✗）
+      //   → 改用项目**公开的**渲染钩子 window.__IW.renderOnce ✓ 并兜住异常 ✓
+      redraw: () => { try { const f = window.__IW && window.__IW.renderOnce; if (typeof f === 'function') f(); } catch { /* 重绘交给 emit ✓ */ } },
+      // 选「函数绘制器」→ 走原来的 fxDock 流程 ✓（行为与改动前**完全一致** ✓）
+      openDrawer: () => openFxDrawer(),
+      // 卡片里点「确定」→ 武装放置（下一画布点击就落合成波 ✓）
+      armPlace: () => { tools.setTool('fourierplace'); },
+      // 没有 yAt 的曲线（圆/隐函数/自由曲线）→ 用实体自己的参数取样 ✓
+      pointAt: (ent, V, t2) => {
+        const def = REGISTRY[ent.type] || {};
+        if (typeof def.pointAt === 'function') return def.pointAt(ent, V, t2);
+        return null;
+      },
+    },
+  });
+  return fwUI;
+}
+
+/** 函数生成器（= 工具栏 ƒx 的「函数绘制器」那一项）：直接打开左下/左上的创作器，不再经过选项卡 */
+function openFxDrawer() {
+  const willOpen = !fxDock.isOpen();
+  dock.toggle(false);
+  if (willOpen) {
+    tools.setTool('presets');
+    csUI.hideMenu();
+    const csp = document.getElementById('csPanel');
+    if (csp) csp.hidden = true;
+    fxDock.show();
+    makeWindow(document.getElementById('fxDock'));
+  } else {
+    tools.setTool('select');
+  }
+}
+
+/** 傅里叶变换：直接打开傅里叶卡片，不再经过选项卡 */
+function openFourierCard() {
+  ensureFourierUI();
+  dock.toggle(false);
+  fxDock.hide();
+  fwUI.openCard();
+}
+
+// 供工具轮盘的二级项调用（见 src/wheel.js 的 commit()）：只有这里能做"直达"
+window.__IW.toolUI = {
+  fxDrawer: () => openFxDrawer(),
+  fourier: () => openFourierCard(),
+};
 
 // ---------- 工具栏 ----------
 // ② 预设库按钮已移出 #toolbar（单独一组）→ 选择器必须同时覆盖它，否则点击无反应
@@ -324,42 +385,9 @@ S.on(st, (kind) => { if (kind === 'structure' || kind === 'selection') panel.ren
       return;
     }
     if (t === 'fx') {
-      // ★ issue #1：点「fx」**先出选项卡**（函数绘制器 / 傅里叶变换），而不是直接弹函数绘制器 ✓
-      //   （issue 原文："点击函数工具不再直接弹出函数绘制器，而是会出现和坐标系工具一样的选项卡" ✓）
-      if (!fwUI) {
-        fwUI = createFourierUI({
-          st, S, cam, REGISTRY,
-          hooks: {
-            hint,
-            // ⚠️ 这里原来写 `redraw: () => redrawAll()` ✗ —— 实测报 **redrawAll is not defined** ✗
-            //   （它不在这个作用域里 ✓ 而且这个异常会从 placeAt 里抛出去 ✗ 把后面的 setTool 也带死 ✗）
-            //   → 改用项目**公开的**渲染钩子 window.__IW.renderOnce ✓ 并兜住异常 ✓
-            //     （即便渲染失败，tools.js 之后的 S.emit(st,'selection') 也会触发重绘 ✓ 不会白放 ✗）
-            redraw: () => { try { const f = window.__IW && window.__IW.renderOnce; if (typeof f === 'function') f(); } catch { /* 重绘交给 emit ✓ */ } },
-            // 选「函数绘制器」→ 走原来的 fxDock 流程 ✓（行为与改动前**完全一致** ✓）
-            openDrawer: () => {
-              const willOpen = !fxDock.isOpen();
-              dock.toggle(false);
-              if (willOpen) {
-                tools.setTool('presets');
-                csUI.hideMenu();
-                const csp = document.getElementById('csPanel');
-                if (csp) csp.hidden = true;
-                fxDock.show();
-                makeWindow(document.getElementById('fxDock'));
-              } else { tools.setTool('select'); }
-            },
-            // 卡片里点「确定」→ 武装放置（下一画布点击就落合成波 ✓）
-            armPlace: () => { tools.setTool('fourierplace'); },
-            // 没有 yAt 的曲线（圆/隐函数/自由曲线）→ 用实体自己的参数取样 ✓
-            pointAt: (ent, V, t) => {
-              const def = REGISTRY[ent.type] || {};
-              if (typeof def.pointAt === 'function') return def.pointAt(ent, V, t);
-              return null;
-            },
-          },
-        });
-      }
+      // ★ issue #1：点「fx」先出选项卡（函数绘制器 / 傅里叶变换），而不是直接弹函数绘制器 ✓
+      // ★ issue #11：创建实例的逻辑抽到 ensureFourierUI()，与轮盘二级项共用同一份实现
+      ensureFourierUI();
       dock.toggle(false);
       fwUI.toggleChooser();
       return;
@@ -385,6 +413,18 @@ canvas.addEventListener('pointerdown', () => {
   fxDock.hide();
   if (st.tool === 'presets') tools.setTool('select');
 }, true);
+
+// ---------- 彩蛋：导航栏右侧「教程」 ----------
+// 用户要求：按下后 50% 概率跳这条 B 站视频、50% 概率跳另一条（每次点击独立随机）。
+// 用**新标签页**打开：教程是外部页面，不该把用户正在编辑的画布导航走（草稿虽会自动存，但丢上下文很烦）。
+const TUTORIAL_URLS = [
+  'https://www.bilibili.com/video/BV1GJ411x7h7/?spm_id_from=333.337.search-card.all.click&vd_source=1afa4f8a78bf1e8fd79320427cf5930f',
+  'https://www.bilibili.com/video/BV1NWktBfEjh/?spm_id_from=333.337.search-card.all.click&vd_source=1afa4f8a78bf1e8fd79320427cf5930f',
+];
+document.getElementById('tutorialBtn')?.addEventListener('click', () => {
+  const url = TUTORIAL_URLS[Math.random() < 0.5 ? 0 : 1];
+  window.open(url, '_blank', 'noopener,noreferrer');
+});
 
 // ---------- 右键菜单 ----------
 canvas.addEventListener('contextmenu', (e) => {
@@ -634,7 +674,21 @@ window.__IW.getFps = () => fpsEma;
 window.__IW.perfMode = PERF;
 
 let lastFrameKey = '';   // ★ 脏了才画用的帧键（2026-10-23）
+let pointerHeld = false; // ★ 2026-11-09：指针按住期间强制每帧重绘（拖动/框选不发 emit）
+canvas.addEventListener('pointerdown', () => { pointerHeld = true; }, true);
+window.addEventListener('pointerup', () => { pointerHeld = false; }, true);
+window.addEventListener('pointercancel', () => { pointerHeld = false; }, true);
+window.addEventListener('blur', () => { pointerHeld = false; }, true);
 let toolFrameTick = 0;   // ★ 非 select 工具（画笔/放波…）时每帧重画 ✓（拖动预览不 emit ✗）
+
+// ★ 用户报告（2026-11-16）：关联视图的虚线默认不动，只有操作相关对象（帧键变化）时才动。
+//   根因：drawThread 的相位来自 performance.now()（render.js），属于**持续动画**；
+//   但帧键只覆盖了「变量动画 / 观测器」两类，静置零重绘 → 相位被冻结。
+//   整帧 60fps 太贵（issue #10 专门优化过静置零重绘），所以给连接动画一个 ≈15fps 的帧刻度：
+//   丝线每秒走 26px，15fps 下每帧 1.7px，观感仍是连续流动；connView 关闭且无闪烁时仍然零重绘。
+const CONN_ANIM_STEP_MS = 66;
+const frameStats = { draws: 0 };   // 验收用：真正执行 drawFrame 的次数
+window.__IW.frameStats = frameStats;
 function frame(t) {
   const dt = t - lastT; lastT = t;
   if (dt > 0) fpsEma = fpsEma * 0.95 + (1000 / dt) * 0.05;
@@ -652,13 +706,25 @@ function frame(t) {
     const animActive = !!(st.variables && [...st.variables.values()].some((v) => v && v.anim));
     const probeActive = !!(st.probes && st.probes.size > 0);
     const camKey = cam.x + ',' + cam.y + ',' + cam.z + ',' + canvas.width + ',' + canvas.height;
-    const hoverKey = st.hover ? (st.hover.entId + ':' + st.hover.part) : '-';
-    const flagsKey = [st.showParams, st.showGrid, st.showTicks, st.showControlPoints, st.labelsOn].join(',');
-    const frameKey = String(st.dirty) + '|' + camKey + '|' + hoverKey + '|' + st.selection.size + '|' + st.tool + '|' + flagsKey + '|' + (st.tool !== 'select' ? 'T' + (toolFrameTick++) : '') + '|' + (animActive ? 1 : 0) + (probeActive ? 1 : 0);
+    // ★ 2026-11-09 修复（用户反馈：拖动实体原地不动、松手才瞬移；框选范围不再变大）：
+    //   拖动/框选走的是 pointermove 直接改 params / st.boxSelect，不发 emit
+    //   → 帧键不变 → 「脏了才画」跳过重绘 → 画面冻结、松手才补一帧
+    //   修法：① st.hover 其实是 id 字符串（原来当对象写 st.hover.entId，恒为 undefined）
+    //        ② 帧键加入 st.boxSelect 与指针按住状态：按住期间每帧重绘（覆盖拖拽/框选/平移）
+const hoverKey = st.hover ? String(st.hover) : '-';   // st.hover 是 id 字符串 ✓
+    const boxKey = st.boxSelect ? [st.boxSelect.x0, st.boxSelect.y0, st.boxSelect.x1, st.boxSelect.y1].join(',') : '-';
+    const flagsKey = [st.showParams, st.showGrid, st.showTicks, st.showControlPoints, st.labelsOn, st.connOn].join(',');
+    // 连接虚线是否"有一个正在播放的动画"：连接视图开着（或刚建绑定后的 3s 闪烁期）且确实存在丝线
+    const connActive = (st.connOn || performance.now() < (st.connFlashUntil || 0)) && st.bindings.size > 0;
+    const connTick = connActive ? Math.floor(t / CONN_ANIM_STEP_MS) : '';
+    const frameKey = String(st.version || 0) + '|' + camKey + '|' + hoverKey + '|' + st.selection.size + '|' + st.tool + '|' + flagsKey + '|' + boxKey + '|' + (pointerHeld ? 'P' + (toolFrameTick++) : '') + '|' + (st.tool !== 'select' ? 'T' + (toolFrameTick++) : '') + '|' + (animActive ? 1 : 0) + (probeActive ? 1 : 0) + '|' + connTick;
     if (frameKey !== lastFrameKey) {
       lastFrameKey = frameKey;
       // 求值也只在脏的时候做 ✓（每帧重算 = 持续分配 = 内存涨 ✓）
-      S.ensureEvaluated(st);
+      // ★ issue #10 剖析（2026-11-09）：最小缩放下 57% 的 CPU 花在 ensureEvaluated ✗；
+      //   帧键含相机 → 平移时也会重算整个场景（30 波约 37ms/帧 ✗）；求值只取决于实体参数/绑定，与相机无关 ✓
+      if (st.dirty) S.ensureEvaluated(st);
+      frameStats.draws++;
       drawFrame(g, st, cam, canvas, {
         toolPreview: tools.drawToolPreview,
         varCardAnchor: panel.varCardAnchor,

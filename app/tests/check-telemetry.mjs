@@ -79,7 +79,10 @@ ok(!!user, `① 注册测试账号 ${user}（token 已存）`);
 // ★ 坑①：刷新，让开屏闸门带着 token 进入 online（否则 flush 按设计拒绝）
 await page.reload({ waitUntil: 'networkidle0' });
 await page.waitForFunction(() => !!window.__IW, { timeout: 10000 });
-await wait(2200);
+// ★ issue #11：底部工具栏默认隐藏（工具轮盘形态）。本检查要验证 tool:pick 埋点，而它是
+//   document click 委托在 `#toolbar button[data-tool]` 上采集的 → 必须保留真实点按钮，先切回工具栏形态。
+await page.evaluate(() => window.__IW.setToolMode('bar'));
+await wait(2350);
 const mode = await page.evaluate(async () => {
   const m = await import('/src/appMode.js');
   return { mode: m.getMode(), user: (m.getUser() || {}).username || null };

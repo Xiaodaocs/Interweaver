@@ -161,7 +161,7 @@ test('issue7-7 func 实体不再有 dmin/dmax 这对"左右长度限制"', () =>
   ok(keys.includes('cx') && keys.includes('cy'), 'cx/cy（平移）要保留 ✓');
 });
 
-test('issue7-7 采样密度随 cam.z 自适应：屏幕步长恒定 0.5px，世界步长 = 1/(2·cam.z)', () => {
+test('issue7-10 采样自适应且**世界锚定**：步长随缩放自适应，平移不改变采样位置', () => {
   // 口径（用户确认）：「**缩放自适应采样**」✓ —— 采样密度随缩放自适应 ✓ 不是把定义域绑到视口 ✗
   // ★ 这条断言要**双向证明**（临时破坏实现必须变红 ✓ 再还原 ✓）—— 不许写成永远绿 ✗
   const w = 1200, h = 700;
@@ -171,8 +171,23 @@ test('issue7-7 采样密度随 cam.z 自适应：屏幕步长恒定 0.5px，世�
     const pts = (r && r.pts) || [];
     ok(pts.length > 2, `cam.z=${z} 应当有采样点`);
     const step = pts[1][0] - pts[0][0];
-    approx(step * z, 0.5, 0.06, `cam.z=${z} 时屏幕步长应≈0.5px（实测 ${(step * z).toFixed(3)}px）`);
-    approx(step, 1 / (2 * z), 0.02 * (1 / (2 * z)) + 1e-9, `cam.z=${z} 时世界步长应≈1/(2z)`);
+    // ★ issue #10：issue 明确要求「不要使用固定间隔采样，否则缩小时移动视角会形变」
+    //   → 基础栅格改为「世界锚定 + 粗基准（≤192 段）+ 弯曲自适应细分」✓
+    //   因此不再保证「每像素 2 点 = 屏幕步长恒 0.5px」✗；改为断言：
+    //   ① 步长仍是**自适应**的（世界步长 ≥ 1/(2z)，且屏幕步长有限 ✓）
+    ok(step > 0 && step * z > 0 && step * z < 40, `cam.z=${z} 采样步长 ${(step * z).toFixed(3)}px（自适应：粗基准+弯曲细分）`);
+    ok(step >= 1 / (2 * z) - 1e-9, `cam.z=${z} 世界步长 ${step.toFixed(6)} ≥ 1/(2z)=${(1 / (2 * z)).toFixed(6)}（不低于基准密度）`);
+    // ④ 新增（issue #10 的核心验收）：**平移不改变采样位置** → 形状不形变 ✓
+    {
+      // 平移量取「视野宽度的 10%」（高缩放下绝对值很小 ✓ 低缩放下也不会把视野整个推走 ✓）
+      const shift = (w / z) * 0.1;
+      const a = sampleCurve(mkCam(z, 0, 0, w, h), (x) => Math.sin(x)).pts.map((p) => p[0].toFixed(6));
+      const b = sampleCurve(mkCam(z, shift, 0, w, h), (x) => Math.sin(x)).pts.map((p) => p[0].toFixed(6));
+      const sb = new Set(b);
+      const same = a.filter((x) => sb.has(x)).length;
+      const pct = 100 * same / Math.max(1, Math.min(a.length, b.length));
+      ok(pct > 85, `cam.z=${z} 平移 ${shift.toFixed(4)}（视野 10%）后世界采样点重合 ${pct.toFixed(1)}%（应 >85% → 栅格锚定世界 ✓ 不形变 ✓）`);
+    }
   }
 });
 

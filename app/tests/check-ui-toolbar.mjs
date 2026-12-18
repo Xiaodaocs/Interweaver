@@ -18,6 +18,21 @@ await page.waitForFunction(() => !!window.__IW);
 await new Promise((r) => setTimeout(r, 600));
 
 const bad = [];
+
+// ★ issue #11 ⓪：默认形态是「工具轮盘」（底部工具栏隐藏）—— 先断言默认，再切回工具栏形态测工具栏本身
+const wheelDefault = await page.evaluate(() => ({
+  bodyClass: document.body.classList.contains('iw-tool-wheel'),
+  dockDisplay: getComputedStyle(document.getElementById('dockBar')).display,
+  dockRect: (() => { const r = document.getElementById('dockBar').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; })(),
+  mode: window.__IW.wheel.debug().mode,
+}));
+console.log(`⓪ 默认形态：body.iw-tool-wheel=${wheelDefault.bodyClass} | #dockBar display=${wheelDefault.dockDisplay} 尺寸=${wheelDefault.dockRect.w}×${wheelDefault.dockRect.h} | wheel.mode=${wheelDefault.mode}`);
+if (!wheelDefault.bodyClass) bad.push('默认未处于工具轮盘形态（body 缺少 iw-tool-wheel）');
+if (wheelDefault.dockDisplay !== 'none') bad.push(`默认轮盘形态下底部工具栏应隐藏，实测 #dockBar display=${wheelDefault.dockDisplay}`);
+if (wheelDefault.mode !== 'wheel') bad.push(`window.__IW.wheel.debug().mode 应为 wheel，实测 ${wheelDefault.mode}`);
+await page.evaluate(() => window.__IW.setToolMode('bar'));
+await new Promise((r) => setTimeout(r, 80));
+
 const geo = await page.evaluate(() => {
   const tb = document.getElementById('toolbar').getBoundingClientRect();
   const pb = document.getElementById('presetBtn').getBoundingClientRect();

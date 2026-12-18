@@ -25,6 +25,8 @@
 import { SETTINGS_SCHEMA, GROUPS, getSetting, setSetting, resetSettings, allSettings } from './settings.js';
 import { initTheme, setGlobalTheme, globalMode, hasPageTheme, reapplyPageTheme } from './theme.js';
 import { renderPersonalizeSection, bindPersonalizeSection, resetPersonalize, personalizeDebug } from './personalize.js';
+// ★ issue #11「工具轮盘」：工具位置与工作台共用同一份布局读写（不复制第二份工具表）
+import { WHEEL_TOOLS, getWheelLayout, setWheelLayout, DEFAULT_LAYOUT } from './wheel.js';
 
 // ★ 左栏 = settings.js 的 GROUPS（四个**偏好**分组）本身：键表仍是单一事实来源，
 //   这里不再往里塞任何"没有偏好键的分类"（「我的」搬去 mine.html 了）。
@@ -63,12 +65,63 @@ function rowHTML(s) {
       + '<span class="setLabel">' + s.label + '</span>'
       + '</label>';
   }
+  // ★ issue #11：轮盘主色（取色器）/ 轮盘半径（数字）
+  if (s.type === 'color') {
+    return '<label class="setRow2">'
+      + '<span class="setLabel">' + s.label + '</span>'
+      + '<input type="color" data-sk="' + s.key + '" value="' + String(v || s.def) + '">'
+      + '</label>';
+  }
+  if (s.type === 'number') {
+    return '<label class="setRow2">'
+      + '<span class="setLabel">' + s.label + '</span>'
+      + '<input type="number" data-sk="' + s.key + '" value="' + Number(v) + '" min="110" max="260" step="5">'
+      + '</label>';
+  }
+  // ★ issue #11：轮盘 8 个扇区放哪个工具（工具位置自定义）
+  if (s.type === 'slotmap') return wheelLayoutHTML(s);
+  const OPT_LABEL = { light: '浅色', dark: '深色', system: '跟随系统', wheel: '轮盘', bar: '底部工具栏' };
   const opts = (s.options || []).map((o) => '<option value="' + o + '"' + (o === v ? ' selected' : '') + '>'
-    + ({ light: '浅色', dark: '深色', system: '跟随系统' }[o] || o) + '</option>').join('');
+    + (OPT_LABEL[o] || o) + '</option>').join('');
   return '<label class="setRow2">'
     + '<span class="setLabel">' + s.label + '</span>'
     + '<select class="setSelect" data-sk="' + s.key + '">' + opts + '</select>'
     + '</label>';
+}
+
+/** 轮盘工具位置：8 个扇区各一个下拉（0 号 = 正东，顺时针） */
+function wheelLayoutHTML(s) {
+  const layout = getWheelLayout();
+  const toolOpts = (cur) => ['<option value="">（空位）</option>']
+    .concat(Object.entries(WHEEL_TOOLS).map(([k, def]) => '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>'
+      + def.label + (def.subs ? '（含二级）' : '') + '</option>')).join('');
+  const rows = layout.map((k, i) => '<label class="setRow2 wlRow">'
+    + '<span class="setLabel">第 ' + (i + 1) + ' 扇区</span>'
+    + '<select class="setSelect" data-wslot="' + i + '">' + toolOpts(k) + '</select>'
+    + '</label>').join('');
+  return '<div class="wlWrap">'
+    + '<div class="setSecHint">中键按住拖动呼出轮盘；0° 为正东，按顺时针依次排开。带「二级」的工具再往外拖会展开子环。</div>'
+    + rows
+    + '<button class="wlReset" data-wreset="1">恢复默认位置</button>'
+    + '</div>';
+}
+
+// ★ 用户要求③：轮盘设置从「操作」的平铺项里收成**单独一栏**，可以收起/展开。
+//   收起状态存本地（不是账号设置），默认展开；类名参与类契约普查（wsGroup/wsHead/wsBody/wsChev 始终在 DOM 里）。
+const WHEEL_KEYS = new Set(['toolMode', 'wheelAccent', 'wheelRadius', 'wheelLayout']);
+const WHEEL_OPEN_KEY = 'interweaver.ui.wheelSetOpen';
+function wheelSetOpen() {
+  try { return localStorage.getItem(WHEEL_OPEN_KEY) !== '0'; } catch { return true; }
+}
+function wheelGroupHTML(wheelItems) {
+  const open = wheelSetOpen();
+  return '<div class="wsGroup' + (open ? ' open' : '') + '" data-wsgroup>'
+    + '<button type="button" class="wsHead" data-wstoggle aria-expanded="' + (open ? 'true' : 'false') + '">'
+    + '<span class="wsTitle">工具轮盘</span>'
+    + '<span class="wsChev">▾</span>'
+    + '</button>'
+    + '<div class="wsBody"><div class="wsInner">' + wheelItems.map(rowHTML).join('') + '</div></div>'
+    + '</div>';
 }
 
 let current = GROUPS[0].id;
@@ -104,7 +157,9 @@ function render() {
     : '<section class="setSec" data-group="' + g.id + '">'
       + '<h3>' + g.label + '<span class="setSecHint">'
       + (isPers ? PERS_HINT : items.length + ' 项 · 改动立即生效') + '</span></h3>'
-      + (isPers ? renderPersonalizeSection() : items.map(rowHTML).join(''))
+      + (isPers ? renderPersonalizeSection()
+        : items.filter((s) => !WHEEL_KEYS.has(s.key)).map(rowHTML).join('')
+          + (g.id === 'operation' ? wheelGroupHTML(items.filter((s) => WHEEL_KEYS.has(s.key))) : ''))
       + '</section>';
   wrap.innerHTML = '<div class="setLayout"><nav class="setNav">' + nav + '</nav><div class="setBody">' + body + '</div></div>';
   // 左侧分类切换
@@ -140,6 +195,34 @@ function render() {
       setTimeout(() => render(), 480);
     });
   });
+  // 用户要求③：轮盘设置栏的收起/展开
+  const wsGroup = wrap.querySelector('[data-wsgroup]');
+  if (wsGroup) {
+    const head = wsGroup.querySelector('[data-wstoggle]');
+    head?.addEventListener('click', () => {
+      const open = !wsGroup.classList.contains('open');
+      wsGroup.classList.toggle('open', open);
+      head.setAttribute('aria-expanded', open ? 'true' : 'false');
+      try { localStorage.setItem(WHEEL_OPEN_KEY, open ? '1' : '0'); } catch { /* 隐私模式忽略 */ }
+    });
+  }
+  // ★ issue #11：轮盘工具位置（8 个扇区的下拉）与「恢复默认位置」
+  const wlSec = wrap.querySelector('.setSec[data-group="operation"]');
+  if (wlSec && wlSec.querySelector('[data-wslot]')) {
+    wlSec.querySelectorAll('[data-wslot]').forEach((el) => {
+      el.addEventListener('change', () => {
+        const arr = [...wlSec.querySelectorAll('[data-wslot]')].map((x) => x.value);
+        setWheelLayout(arr);
+        flashHint('✦ 轮盘工具位置已更新：回画布按住中键拖一下就能看到');
+        setTimeout(() => render(), 420);
+      });
+    });
+    wlSec.querySelector('[data-wreset]')?.addEventListener('click', () => {
+      setWheelLayout(DEFAULT_LAYOUT);
+      flashHint('✦ 已恢复默认的工具位置');
+      render();
+    });
+  }
 }
 
 reset.addEventListener('click', () => {

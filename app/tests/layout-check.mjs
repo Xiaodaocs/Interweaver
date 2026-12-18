@@ -36,6 +36,22 @@ const overlaps = (a, b) => a && b && a.x < b.x + b.w && b.x < a.x + a.w && a.y <
 // 元素底边到视口底部的距离
 const innerBottomGap = (r) => 900 - (r.y + r.h);
 
+// ---------- 工具形态：默认轮盘（工具栏隐藏）→ 本文件测工具栏几何，切回工具栏形态 ----------
+{
+  const dockDefault = await rect('#dockBar');
+  const wheelDefault = await page.evaluate(() => ({
+    cls: document.body.classList.contains('iw-tool-wheel'),
+    mode: window.__IW.wheel.debug().mode,
+  }));
+  ok(wheelDefault.cls, '默认处于工具轮盘形态（body.iw-tool-wheel）');
+  ok(dockDefault.display === 'none', `默认轮盘形态下底部工具栏隐藏（#dockBar display=${dockDefault.display}）`);
+  ok(wheelDefault.mode === 'wheel', `工具形式默认为 wheel（实测 ${wheelDefault.mode}）`);
+  await page.evaluate(() => window.__IW.setToolMode('bar'));
+  await new Promise((r) => setTimeout(r, 80));
+  const dockBar = await rect('#dockBar');
+  ok(dockBar.visible, '切回工具栏形态后 #dockBar 可见（后续几何断言不再对隐藏元素空转）');
+}
+
 // ---------- 初始状态 ----------
 {
   const cl = await rect('#checklist');
@@ -80,8 +96,9 @@ const innerBottomGap = (r) => 900 - (r.y + r.h);
     ok(menus.includes('文件') && menus.includes('编辑') && menus.includes('设置'), `菜单栏含 文件/编辑/设置（实测 ${menus.join(' ')}）`);
     // ★ 用户本轮要求：删除场景按钮（与导入导出重复），并把成就按钮加文字、挪到导航栏中间
     const rightBtns = await page.evaluate(() => [...document.querySelectorAll('#menubar .mbRight button')].map((b) => b.id));
-    ok(rightBtns.length === 3 && rightBtns.includes('audioBtn') && rightBtns.includes('themeBtn') && rightBtns.includes('helpBtn'),
-      `右侧功能键 3 个（${rightBtns.join(' ')}）—— 场景按钮已按要求删除`);
+    // ★ 用户本轮要求：右侧新增「教程」彩蛋按钮（教程序号在最左，其后仍是音效/主题/验收）
+    ok(rightBtns.length === 4 && rightBtns.includes('tutorialBtn') && rightBtns.includes('audioBtn') && rightBtns.includes('themeBtn') && rightBtns.includes('helpBtn'),
+      `右侧功能键 4 个（教程 + 音效/主题/验收：${rightBtns.join(' ')}）—— 场景按钮已按要求删除`);
     ok(!rightBtns.includes('sceneBtn'), '场景按钮（#sceneBtn）已删除（与导入导出重复）');
     const mid = await page.evaluate(() => {
       const wrap = document.querySelector('#menubar .mbMid');

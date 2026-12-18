@@ -38,6 +38,11 @@ export const SETTINGS_SCHEMA = [
   { group: 'operation', key: 'snapEndpoint', label: '吸附到端点/交点', type: 'bool', def: true },
   { group: 'operation', key: 'snapAngle', label: '角度吸附（15°）', type: 'bool', def: false },
   { group: 'operation', key: 'shortcuts', label: '启用快捷键', type: 'bool', def: true },
+  // ★ issue #11「工具轮盘」：工具形态（默认轮盘）/ 轮盘主色 / 轮盘半径 / 每个扇区放哪个工具
+  { group: 'operation', key: 'toolMode', label: '工具形式', type: 'enum', def: 'wheel', options: ['wheel', 'bar'] },
+  { group: 'operation', key: 'wheelAccent', label: '轮盘高亮色', type: 'color', def: '#A78BFA' },
+  { group: 'operation', key: 'wheelRadius', label: '轮盘半径（px）', type: 'number', def: 150 },
+  { group: 'operation', key: 'wheelLayout', label: '轮盘工具位置', type: 'slotmap', def: '' },
   // ⑦ 自定义右键菜单：分组开关（默认全开 = 保持现有行为；关掉即从右键菜单里移除该组）
   { group: 'operation', key: 'menuCalculus', label: '右键菜单：微积分', type: 'bool', def: true },
   { group: 'operation', key: 'menuProbe', label: '右键菜单：观察（观察器）', type: 'bool', def: true },

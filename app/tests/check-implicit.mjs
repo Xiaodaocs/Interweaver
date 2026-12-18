@@ -20,7 +20,10 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 await page.goto("http://localhost:5188/index.html", { waitUntil: "networkidle0" });
 await page.waitForFunction(() => !!window.__IW);
-await new Promise((r) => setTimeout(r, 700));
+// ★ issue #11：底部工具栏默认隐藏（工具轮盘形态）；本用例走「点 ƒx 打开函数创作器」
+//   这条真实按钮路径（点按钮会顺带弹出选项卡），所以先切回工具栏形态。
+await page.evaluate(() => window.__IW.setToolMode('bar'));
+await new Promise((r) => setTimeout(r, 800));
 
 const bad = [];
 
